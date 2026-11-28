@@ -13,6 +13,9 @@ const obatRoutes = require("./routes/obatRoutes");
 const referensiRoutes = require("./routes/referensiRoutes");
 const requestLogger = require("./middlewares/requestLogger");
 const errorMiddleware = require("./middlewares/errorMiddleware");
+const permintaanRoutes = require("./routes/permintaanRoutes");
+const sbbkRoutes = require("./routes/sbbkRoutes");
+const batchRoutes = require("./routes/batchRoutes");
 
 // Middleware
 app.use(helmet());
@@ -23,6 +26,9 @@ app.use(requestLogger);
 // Daftar Routes
 app.use("/api/obat", obatRoutes);
 app.use("/api/referensi", referensiRoutes);
+app.use("/api/permintaan", permintaanRoutes);
+app.use("/api/sbbk", sbbkRoutes);
+app.use("/api/batch", batchRoutes);
 
 // Endpoint Health Check
 app.get("/api/health", (req, res) => {

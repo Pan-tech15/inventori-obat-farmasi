@@ -1,7 +1,5 @@
-'use strict';
-const {
-  Model
-} = require('sequelize');
+"use strict";
+const { Model } = require("sequelize");
 module.exports = (sequelize, DataTypes) => {
   class Obat extends Model {
     /**
@@ -10,21 +8,24 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      // define association here
+      Obat.hasMany(models.PermintaanItem, { foreignKey: "obatId" });
     }
   }
-  Obat.init({
-    kode: DataTypes.STRING,
-    nama: DataTypes.STRING,
-    zatAktif: DataTypes.STRING,
-    satuan: DataTypes.STRING,
-    jenis: DataTypes.STRING,
-    program: DataTypes.STRING,
-    stokMin: DataTypes.INTEGER,
-    status: DataTypes.STRING
-  }, {
-    sequelize,
-    modelName: 'Obat',
-  });
+  Obat.init(
+    {
+      kode: DataTypes.STRING,
+      nama: DataTypes.STRING,
+      zatAktif: DataTypes.STRING,
+      satuan: DataTypes.STRING,
+      jenis: DataTypes.STRING,
+      program: DataTypes.STRING,
+      stokMin: DataTypes.INTEGER,
+      status: DataTypes.STRING,
+    },
+    {
+      sequelize,
+      modelName: "Obat",
+    },
+  );
   return Obat;
 };
