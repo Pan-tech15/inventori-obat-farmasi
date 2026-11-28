@@ -6,13 +6,13 @@ const {
   BatchObat,
   Obat,
   User,
+  Transaksi,
   sequelize,
 } = require("../models");
 const { Op } = require("sequelize");
 
 // ============================================================
-// Helper: Generate nomor SBBK otomatis
-// Format: SBBK-YYYY-NNNN
+// Helper: Generate nomor SBBK otomatis (Format: SBBK-YYYY-NNNN)
 // ============================================================
 const generateNomorSBBK = async (transaction) => {
   const tahun = new Date().getFullYear();
@@ -34,7 +34,7 @@ const generateNomorSBBK = async (transaction) => {
 };
 
 // ============================================================
-// Helper: Validasi alokasi item SBBK terhadap permintaan & stok batch
+// Helper: Validasi alokasi item SBBK terhadap permintaan & stok
 // ============================================================
 const validateAlokasi = async (permintaanId, items, transaction) => {
   const permintaan = await Permintaan.findByPk(permintaanId, {
@@ -44,11 +44,6 @@ const validateAlokasi = async (permintaanId, items, transaction) => {
 
   if (!permintaan) {
     throw { status: 404, message: "Permintaan tidak ditemukan" };
-  }
-
-  // Cek status permintaan
-  if (permintaan.status === "selesai") {
-    throw { status: 400, message: "Permintaan sudah selesai diproses" };
   }
 
   // Group item SBBK by obatId
@@ -162,7 +157,7 @@ exports.getAllSBBK = async (req, res, next) => {
 };
 
 // ============================================================
-// GET: Detail SBBK
+// GET: Detail SBBK (Termasuk relasi PermintaanItem untuk Form Edit)
 // ============================================================
 exports.getSBBKById = async (req, res, next) => {
   try {
@@ -177,7 +172,17 @@ exports.getSBBKById = async (req, res, next) => {
             { model: BatchObat, as: "batch" },
           ],
         },
-        { model: Permintaan, as: "permintaan" },
+        {
+          model: Permintaan,
+          as: "permintaan",
+          include: [
+            {
+              model: PermintaanItem,
+              as: "items",
+              include: [{ model: Obat, as: "obat" }],
+            },
+          ],
+        },
         { model: User, as: "pembuat", attributes: ["id", "nama"] },
       ],
     });
@@ -194,7 +199,7 @@ exports.getSBBKById = async (req, res, next) => {
 };
 
 // ============================================================
-// POST: Buat draft SBBK (dari permintaan)
+// POST: Buat draft SBBK (Mendukung Revisi untuk Permintaan 'selesai')
 // ============================================================
 exports.createSBBK = async (req, res, next) => {
   const t = await sequelize.transaction();
@@ -208,19 +213,20 @@ exports.createSBBK = async (req, res, next) => {
       });
     }
 
-    // Cek belum ada SBBK untuk permintaan ini
-    const existing = await SBBK.findOne({
-      where: { permintaanId },
+    // REVISI: Cek apakah masih ada draft untuk permintaan ini
+    const existingDraft = await SBBK.findOne({
+      where: { permintaanId, status: "draft" },
       transaction: t,
     });
-    if (existing) {
+
+    if (existingDraft) {
       await t.rollback();
       return res.status(409).json({
-        message: `Permintaan ini sudah memiliki SBBK (${existing.nomor}, status: ${existing.status})`,
+        message: `Permintaan ini masih memiliki draft SBBK (${existingDraft.nomor}). Selesaikan atau hapus draft tersebut terlebih dahulu.`,
       });
     }
 
-    // Validasi alokasi
+    // Validasi alokasi (termasuk cek ketersediaan stok batch)
     const permintaan = await validateAlokasi(permintaanId, items, t);
 
     // Generate nomor
@@ -249,7 +255,7 @@ exports.createSBBK = async (req, res, next) => {
     }));
     await SBBKItem.bulkCreate(itemsData, { transaction: t });
 
-    // Update status permintaan → diproses
+    // Update status permintaan → diproses (jika sebelumnya pending atau selesai)
     await Permintaan.update(
       { status: "diproses" },
       { where: { id: permintaanId }, transaction: t },
@@ -340,7 +346,17 @@ exports.updateSBBK = async (req, res, next) => {
             { model: BatchObat, as: "batch" },
           ],
         },
-        { model: Permintaan, as: "permintaan" },
+        {
+          model: Permintaan,
+          as: "permintaan",
+          include: [
+            {
+              model: PermintaanItem,
+              as: "items",
+              include: [{ model: Obat, as: "obat" }],
+            },
+          ],
+        },
       ],
     });
 
@@ -356,7 +372,7 @@ exports.updateSBBK = async (req, res, next) => {
 };
 
 // ============================================================
-// DELETE: Hapus draft SBBK (kembalikan permintaan ke pending)
+// DELETE: Hapus draft SBBK
 // ============================================================
 exports.deleteSBBK = async (req, res, next) => {
   const t = await sequelize.transaction();
@@ -380,21 +396,127 @@ exports.deleteSBBK = async (req, res, next) => {
 
     await SBBK.destroy({ where: { id }, transaction: t });
 
-    // Kembalikan status permintaan ke pending
+    // Cek apakah ada SBBK terbit sebelumnya untuk permintaan ini
+    const sbbkTerbit = await SBBK.findOne({
+      where: { permintaanId, status: "terbit" },
+      transaction: t,
+    });
+
+    // Jika tidak ada SBBK terbit sebelumnya, kembalikan status ke pending
+    // Jika sudah pernah terbit (kasus revisi), kembalikan ke selesai
+    const statusBaru = sbbkTerbit ? "selesai" : "pending";
     await Permintaan.update(
-      { status: "pending" },
+      { status: statusBaru },
       { where: { id: permintaanId }, transaction: t },
     );
 
     await t.commit();
 
-    res.json({
-      message:
-        "Draft SBBK berhasil dihapus. Permintaan kembali ke status pending.",
-    });
+    res.json({ message: "Draft SBBK berhasil dihapus." });
   } catch (err) {
     await t.rollback();
     console.error("[sbbkController.deleteSBBK]", err);
+    next(err);
+  }
+};
+
+// ============================================================
+// POST: Terbitkan SBBK (Potong Stok & Catat Transaksi)
+// ============================================================
+exports.terbitkanSBBK = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const { id } = req.params;
+
+    const sbbk = await SBBK.findByPk(id, {
+      include: [{ model: SBBKItem, as: "items" }],
+      transaction: t,
+    });
+
+    if (!sbbk) {
+      await t.rollback();
+      return res.status(404).json({ message: "SBBK tidak ditemukan" });
+    }
+
+    if (sbbk.status !== "draft") {
+      await t.rollback();
+      return res
+        .status(400)
+        .json({ message: "Hanya SBBK berstatus draft yang dapat diterbitkan" });
+    }
+
+    if (!sbbk.items || sbbk.items.length === 0) {
+      await t.rollback();
+      return res.status(400).json({ message: "SBBK tidak memiliki item" });
+    }
+
+    // Proses setiap item
+    for (const item of sbbk.items) {
+      // Lock baris batch
+      const batch = await BatchObat.findByPk(item.batchId, {
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+
+      if (!batch) {
+        throw {
+          status: 404,
+          message: `Batch dengan ID ${item.batchId} tidak ditemukan`,
+        };
+      }
+      if (batch.status === "expired") {
+        throw {
+          status: 400,
+          message: `Batch ${batch.noBatch} sudah kedaluwarsa`,
+        };
+      }
+      if (batch.stok < item.jumlah) {
+        throw {
+          status: 400,
+          message: `Stok tidak mencukupi untuk batch ${batch.noBatch}. Tersedia ${batch.stok}, dibutuhkan ${item.jumlah}.`,
+        };
+      }
+
+      // Potong stok
+      await batch.decrement("stok", { by: item.jumlah, transaction: t });
+
+      // Catat ke jurnal Transaksi
+      await Transaksi.create(
+        {
+          tanggal: sbbk.tanggal,
+          jenis: "SBBK",
+          referensi: sbbk.nomor,
+          obatId: item.obatId,
+          batchId: item.batchId,
+          masuk: 0,
+          keluar: item.jumlah,
+          keterangan: `Distribusi ke ${sbbk.ifk}`,
+          userId: req.user.id,
+        },
+        { transaction: t },
+      );
+    }
+
+    // Update status SBBK menjadi terbit
+    await sbbk.update({ status: "terbit" }, { transaction: t });
+
+    // Update status Permintaan menjadi selesai
+    await Permintaan.update(
+      { status: "selesai" },
+      { where: { id: sbbk.permintaanId }, transaction: t },
+    );
+
+    await t.commit();
+    res.json({
+      message:
+        "SBBK berhasil diterbitkan. Stok telah dipotong dan transaksi tercatat.",
+    });
+  } catch (err) {
+    await t.rollback();
+    console.error("[sbbkController.terbitkanSBBK]", err);
+    if (err.status) {
+      return res.status(err.status).json({ message: err.message });
+    }
     next(err);
   }
 };

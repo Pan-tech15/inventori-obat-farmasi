@@ -1,21 +1,53 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { mockPermintaan } from "../../data/mockOperator";
+import { api } from "../../api/client";
 
-const STATUS_LABEL = { pending: "Menunggu", disetujui: "Disetujui", selesai: "Selesai" };
-const STATUS_CLASS = { pending: "badge-warning", disetujui: "badge-info", selesai: "badge-success" };
+const STATUS_LABEL = {
+  pending: "Menunggu",
+  diproses: "Diproses",
+  selesai: "Selesai",
+};
+const STATUS_CLASS = {
+  pending: "badge-warning",
+  diproses: "badge-info",
+  selesai: "badge-success",
+};
 
 export default function DaftarPermintaanOperator() {
   const navigate = useNavigate();
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [search, setSearch] = useState("");
 
-  const filtered = mockPermintaan
+  const fetchData = async () => {
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const result = await api.get("/permintaan");
+      setData(result);
+    } catch (err) {
+      console.error("[DaftarPermintaanOperator] Gagal fetch:", err);
+      setErrorMsg(err.message || "Gagal memuat daftar permintaan.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const filtered = data
     .filter((p) => !filterStatus || p.status === filterStatus)
     .filter((p) => {
       if (!search) return true;
       const q = search.toLowerCase();
-      return p.nomorSurat.toLowerCase().includes(q) || p.kabKota.toLowerCase().includes(q);
+      return (
+        p.nomorSurat.toLowerCase().includes(q) ||
+        p.kabKota.toLowerCase().includes(q)
+      );
     })
     .sort((a, b) => {
       // Pending di atas
@@ -24,26 +56,44 @@ export default function DaftarPermintaanOperator() {
       return new Date(b.tanggal) - new Date(a.tanggal);
     });
 
-  const pendingCount = mockPermintaan.filter((p) => p.status === "pending").length;
+  const pendingCount = data.filter((p) => p.status === "pending").length;
 
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Permintaan Kab/Kota</h2>
-          <p>Daftar permintaan obat dari Instalasi Farmasi Kabupaten/Kota. Tinjau dan buatkan SBBK.</p>
+          <p>
+            Tinjau permintaan obat dari Instalasi Farmasi Kabupaten/Kota dan
+            buatkan SBBK.
+          </p>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+          <strong>Error:</strong> {errorMsg}
+          <button
+            className="btn btn-sm"
+            style={{ marginLeft: 12 }}
+            onClick={fetchData}
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
 
       <div className="stat-grid">
         <div className="stat-card">
           <div className="label">Menunggu Tindakan</div>
-          <div className="value" style={{ color: "var(--warning)" }}>{pendingCount}</div>
+          <div className="value" style={{ color: "var(--warning)" }}>
+            {pendingCount}
+          </div>
           <div className="desc">belum direview</div>
         </div>
         <div className="stat-card">
           <div className="label">Total Permintaan</div>
-          <div className="value">{mockPermintaan.length}</div>
+          <div className="value">{data.length}</div>
           <div className="desc">semua permintaan</div>
         </div>
       </div>
@@ -55,14 +105,19 @@ export default function DaftarPermintaanOperator() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+          >
             <option value="">Semua Status</option>
             <option value="pending">Menunggu</option>
-            <option value="disetujui">Disetujui</option>
+            <option value="diproses">Diproses</option>
             <option value="selesai">Selesai</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>{filtered.length} permintaan</span>
+          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
+            {filtered.length} permintaan
+          </span>
         </div>
 
         <div className="table-wrap">
@@ -78,30 +133,46 @@ export default function DaftarPermintaanOperator() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading ? (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty-state">Tidak ada permintaan yang sesuai filter.</div>
+                    <div className="empty-state">Memuat data...</div>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-state">
+                      Tidak ada permintaan yang sesuai filter.
+                    </div>
                   </td>
                 </tr>
               ) : (
                 filtered.map((p) => (
                   <tr
                     key={p.id}
-                    style={p.status === "pending" ? { background: "#fffaeb" } : {}}
+                    style={
+                      p.status === "pending" ? { background: "#fffaeb" } : {}
+                    }
                   >
-                    <td><code>{p.nomorSurat}</code></td>
+                    <td>
+                      <code>{p.nomorSurat}</code>
+                    </td>
                     <td style={{ whiteSpace: "nowrap" }}>{p.tanggal}</td>
                     <td>{p.kabKota}</td>
-                    <td style={{ textAlign: "center" }}>{p.items.length}</td>
+                    <td style={{ textAlign: "center" }}>
+                      {p.items?.length || 0}
+                    </td>
                     <td>
-                      <span className={`badge ${STATUS_CLASS[p.status]}`}>
-                        {STATUS_LABEL[p.status]}
+                      <span
+                        className={`badge ${STATUS_CLASS[p.status] || "badge-gray"}`}
+                      >
+                        {STATUS_LABEL[p.status] || p.status}
                       </span>
                     </td>
                     <td>
                       <button
-                        className="btn btn-sm"
+                        className="btn btn-sm btn-primary"
                         onClick={() => navigate(`/operator/permintaan/${p.id}`)}
                       >
                         {p.status === "pending" ? "Tinjau" : "Lihat"}

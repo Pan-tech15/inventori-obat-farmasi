@@ -13,9 +13,9 @@ module.exports = (sequelize, DataTypes) => {
         as: "items",
         onDelete: "CASCADE",
       });
-      Permintaan.hasOne(models.SBBK, {
+      Permintaan.hasMany(models.SBBK, {
         foreignKey: "permintaanId",
-        as: "sbbk",
+        as: "sbbkList",
       });
     }
   }

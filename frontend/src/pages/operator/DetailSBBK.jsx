@@ -1,32 +1,67 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getSBBKById } from "../../data/mockOperator";
+import { api } from "../../api/client";
 
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
+const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
 export default function DetailSBBK() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const sbbk = getSBBKById(id);
-  const [cetakUlang, setCetakUlang] = useState(sbbk?.cetakUlangKe || 0);
 
-  if (!sbbk) return <div className="card">SBBK tidak ditemukan.</div>;
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const isDraft = sbbk.status === "draft";
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        const result = await api.get(`/sbbk/${id}`);
+        setData(result);
+      } catch (err) {
+        console.error("[DetailSBBK] Gagal fetch:", err);
+        setErrorMsg(err.message || "Gagal memuat detail SBBK.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [id]);
 
-  const handleCetakUlang = () => {
-    setCetakUlang(cetakUlang + 1);
-    alert(
-      `PDF cetak ulang ke-${cetakUlang + 1} diunduh dengan label SALINAN. Stok TIDAK berkurang.`,
+  if (loading)
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data...</div>
+      </div>
     );
-  };
+  if (errorMsg)
+    return (
+      <div className="card">
+        <div className="info-banner danger">{errorMsg}</div>
+        <button className="btn" onClick={() => navigate("/operator/sbbk")}>
+          Kembali
+        </button>
+      </div>
+    );
+  if (!data) return <div className="card">SBBK tidak ditemukan.</div>;
+
+  const isDraft = data.status === "draft";
+
+  // Hitung total nilai (estimasi)
+  const totalNilai =
+    data.items?.reduce((sum, it) => {
+      const harga = it.batch?.hargaSatuan || 0;
+      return sum + harga * it.jumlah;
+    }, 0) || 0;
 
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Detail SBBK</h2>
-          <p>{sbbk.nomor}</p>
+          <p>{data.nomor}</p>
         </div>
         <button className="btn" onClick={() => navigate("/operator/sbbk")}>
           Kembali
@@ -46,17 +81,19 @@ export default function DetailSBBK() {
         <dl className="detail-list">
           <dt>Nomor</dt>
           <dd>
-            <code>{sbbk.nomor}</code>
+            <code>{data.nomor}</code>
           </dd>
           <dt>Tanggal</dt>
-          <dd>{sbbk.tanggal}</dd>
+          <dd>{data.tanggal}</dd>
           <dt>IFK Tujuan</dt>
-          <dd>{sbbk.ifk}</dd>
-          {sbbk.permintaanNomor && (
+          <dd>
+            <strong>{data.ifk}</strong>
+          </dd>
+          {data.permintaan && (
             <>
               <dt>Untuk Permintaan</dt>
               <dd>
-                <code>{sbbk.permintaanNomor}</code>
+                <code>{data.permintaan.nomorSurat}</code>
               </dd>
             </>
           )}
@@ -68,12 +105,10 @@ export default function DetailSBBK() {
               {isDraft ? "Draft" : "Terbit"}
             </span>
           </dd>
-          {!isDraft && (
-            <>
-              <dt>Cetak Ulang</dt>
-              <dd>{cetakUlang}×</dd>
-            </>
-          )}
+          <dt>Total Estimasi Nilai</dt>
+          <dd>
+            <strong>{rupiah(totalNilai)}</strong>
+          </dd>
         </dl>
       </div>
 
@@ -92,16 +127,16 @@ export default function DetailSBBK() {
               </tr>
             </thead>
             <tbody>
-              {sbbk.items.map((it, i) => (
+              {(data.items || []).map((it, i) => (
                 <tr key={i}>
                   <td>{i + 1}</td>
-                  <td>{it.namaObat}</td>
+                  <td>{it.obat?.nama || "-"}</td>
                   <td>
-                    <code>{it.noBatch}</code>
+                    <code>{it.batch?.noBatch || "-"}</code>
                   </td>
-                  <td>{it.expiry}</td>
+                  <td>{it.batch?.expiry || "-"}</td>
                   <td style={{ textAlign: "right" }}>{fmt(it.jumlah)}</td>
-                  <td>{it.satuan}</td>
+                  <td>{it.obat?.satuan || "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -111,10 +146,9 @@ export default function DetailSBBK() {
 
       {!isDraft && (
         <div className="info-banner info">
-          <strong>Catatan:</strong> SBBK yang sudah terbit tidak dapat diubah.
-          Jika terjadi kesalahan, stok dapat dikoreksi melalui{" "}
-          <strong>Penyesuaian Stok</strong>. Untuk mendistribusikan ulang, buat
-          SBBK baru dengan nomor unik.
+          <strong>Catatan:</strong> SBBK yang sudah terbit tidak dapat diubah
+          atau dihapus. Jika terjadi kesalahan pengiriman atau stok, koreksi
+          harus dilakukan melalui modul <strong>Penyesuaian Stok</strong>.
         </div>
       )}
 
@@ -129,22 +163,32 @@ export default function DetailSBBK() {
         <button className="btn" onClick={() => navigate("/operator/sbbk")}>
           Kembali
         </button>
+
         {isDraft ? (
           <button
             className="btn btn-primary"
-            onClick={() => navigate(`/operator/sbbk/draft/${sbbk.id}`)}
+            onClick={() => navigate(`/operator/sbbk/draft/${data.id}`)}
           >
             Lanjutkan Pengisian
           </button>
         ) : (
           <>
-            <button className="btn" onClick={handleCetakUlang}>
+            <button
+              className="btn"
+              onClick={() =>
+                alert(
+                  `Mengunduh PDF ${data.nomor} — fitur cetak PDF akan diimplementasikan pada fase akhir`,
+                )
+              }
+            >
               Cetak Ulang (SALINAN)
             </button>
             <button
               className="btn btn-primary"
               onClick={() =>
-                alert("Unduh PDF asli — implementasi backend nanti")
+                alert(
+                  `Mengunduh PDF ${data.nomor} — fitur cetak PDF akan diimplementasikan pada fase akhir`,
+                )
               }
             >
               Unduh PDF Asli

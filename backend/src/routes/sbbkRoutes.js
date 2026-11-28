@@ -13,4 +13,7 @@ router.post("/", auth, role("Operator"), controller.createSBBK);
 router.put("/:id", auth, role("Operator"), controller.updateSBBK);
 router.delete("/:id", auth, role("Operator"), controller.deleteSBBK);
 
+// Terbitkan SBBK
+router.post("/:id/terbit", auth, role("Operator"), controller.terbitkanSBBK);
+
 module.exports = router;
