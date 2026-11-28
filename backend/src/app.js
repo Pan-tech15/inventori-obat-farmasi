@@ -8,10 +8,21 @@ const { User } = require("./models"); // Panggil model User
 
 const app = express();
 
+// Import Routes
+const obatRoutes = require("./routes/obatRoutes");
+const referensiRoutes = require("./routes/referensiRoutes");
+const requestLogger = require("./middlewares/requestLogger");
+const errorMiddleware = require("./middlewares/errorMiddleware");
+
 // Middleware
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
+app.use(requestLogger);
+
+// Daftar Routes
+app.use("/api/obat", obatRoutes);
+app.use("/api/referensi", referensiRoutes);
 
 // Endpoint Health Check
 app.get("/api/health", (req, res) => {
@@ -65,8 +76,12 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
+app.use(errorMiddleware);
+
 // Jalankan Server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server berjalan di http://localhost:${PORT}`);
+  console.log(`\n🚀 Server berjalan di http://localhost:${PORT}`);
+  console.log(`   Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`   Database   : ${process.env.DB_NAME}\n`);
 });

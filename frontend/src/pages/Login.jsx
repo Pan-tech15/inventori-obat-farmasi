@@ -1,72 +1,48 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { mockUsers, mockLoginHistory } from "../data/mockData";
+import { api } from "../api/client";
 
 export default function Login() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
-    const user = mockUsers.find((u) => u.username === username);
+    try {
+      const data = await api.post("/auth/login", { username, password });
+      // Simpan session (token + user) untuk ProtectedRoute & Layout
+      localStorage.setItem(
+        "session",
+        JSON.stringify({
+          token: data.token,
+          id: data.user.id,
+          nama: data.user.nama,
+          username: data.user.username,
+          role: data.user.role,
+          kabKota: data.user.kabKota || null,
+        }),
+      );
 
-    if (!user) {
-      recordLogin(username, "Gagal", "Username tidak ditemukan");
-      setError("Username tidak ditemukan.");
-      return;
+      // Redirect sesuai role
+      if (data.user.role === "Admin") navigate("/admin/dashboard");
+      else if (data.user.role === "Operator") navigate("/operator/dashboard");
+      else if (data.user.role === "Kab/Kota") navigate("/kabkota/dashboard");
+      else navigate("/login");
+    } catch (err) {
+      // Tampilkan pesan yang jelas ke user
+      setError(
+        err.message ||
+          "Terjadi kesalahan saat login. Periksa Console untuk detail.",
+      );
+    } finally {
+      setLoading(false);
     }
-    if (user.status === "Nonaktif") {
-      recordLogin(username, "Gagal", "Akun nonaktif");
-      setError("Akun Anda nonaktif. Hubungi Admin.");
-      return;
-    }
-    if (password !== "password123") {
-      recordLogin(username, "Gagal", "Password salah");
-      setError("Password salah. (Demo: password123)");
-      return;
-    }
-
-    // Simpan session
-    localStorage.setItem(
-      "session",
-      JSON.stringify({
-        id: user.id,
-        nama: user.nama,
-        username: user.username,
-        role: user.role,
-        scope: user.scope,
-        kabKota: user.kabKota || null,
-      }),
-    );
-    recordLogin(username, "Berhasil", "-");
-
-    // Redirect berdasarkan role
-    if (user.role === "Admin") navigate("/admin/dashboard");
-    else if (user.role === "Operator") navigate("/operator/dashboard");
-    else if (user.role === "Kab/Kota") navigate("/kabkota/dashboard");
-    else navigate("/login");
-  };
-
-  const recordLogin = (username, status, keterangan) => {
-    const history =
-      JSON.parse(localStorage.getItem("loginHistory") || "null") ||
-      mockLoginHistory;
-    history.unshift({
-      id: Date.now(),
-      waktu: new Date().toISOString().slice(0, 19).replace("T", " "),
-      username: username || "(kosong)",
-      nama: "-",
-      perangkat: `${navigator.platform} — ${
-        navigator.userAgent.includes("Chrome") ? "Chrome" : "Browser"
-      }`,
-      status,
-      keterangan,
-    });
-    localStorage.setItem("loginHistory", JSON.stringify(history));
   };
 
   return (
@@ -86,6 +62,7 @@ export default function Login() {
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Masukkan username"
               autoFocus
+              disabled={loading}
             />
           </div>
           <div className="form-group">
@@ -95,25 +72,25 @@ export default function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Masukkan password"
+              disabled={loading}
             />
           </div>
           <button
             type="submit"
             className="btn btn-primary"
             style={{ width: "100%", justifyContent: "center", marginTop: 8 }}
+            disabled={loading}
           >
-            Masuk
+            {loading ? "Memproses..." : "Masuk"}
           </button>
         </form>
 
         <div className="hint">
-          <strong>Akun demo:</strong>
+          <strong>Akun demo (database PostgreSQL):</strong>
           <br />
-          Admin: <code>vanesh</code> · Admin (eks Pimpinan):{" "}
-          <code>kasi.farmasi</code> · Operator: <code>marsela</code> · Kab/Kota:{" "}
-          <code>ifk.manado</code>
+          Admin: <code>vanesh</code>
           <br />
-          Password semua: <code>password123</code>
+          Password: <code>password123</code>
         </div>
       </div>
     </div>
