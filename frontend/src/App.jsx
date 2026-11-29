@@ -15,8 +15,6 @@ import KonfigurasiSistem from "./pages/admin/KonfigurasiSistem";
 import AuditTrail from "./pages/admin/AuditTrail";
 import BackupRestore from "./pages/admin/BackupRestore";
 import RiwayatLogin from "./pages/admin/RiwayatLogin";
-
-// Monitoring (eks Pimpinan, sekarang bagian Admin)
 import AdminMonitoringDashboard from "./pages/pimpinan/Dashboard";
 import AdminMonitoringPersediaan from "./pages/pimpinan/MonitoringPersediaan";
 import AdminMonitoringTransaksi from "./pages/pimpinan/MonitoringTransaksi";
@@ -37,13 +35,12 @@ import PenyesuaianStok from "./pages/operator/PenyesuaianStok";
 import KarantinaExpiry from "./pages/operator/KarantinaExpiry";
 import Laporan from "./pages/operator/Laporan";
 import RiwayatTransaksi from "./pages/operator/RiwayatTransaksi";
-
-// Batch 2: Permintaan Operator
 import OperatorDaftarPermintaan from "./pages/operator/DaftarPermintaan";
 import OperatorDetailPermintaan from "./pages/operator/DetailPermintaan";
+import DetailPenerimaan from "./pages/operator/DetailPenerimaan";
 
 // ============================================================
-// KAB/KOTA (Batch 2)
+// KAB/KOTA
 // ============================================================
 import KabKotaDashboard from "./pages/kabkota/Dashboard";
 import KabKotaDaftarPermintaan from "./pages/kabkota/DaftarPermintaan";
@@ -116,7 +113,6 @@ export default function App() {
         {/* Penerimaan */}
         <Route path="penerimaan" element={<DaftarPenerimaan />} />
         <Route path="penerimaan/baru" element={<FormPenerimaan />} />
-        <Route path="penerimaan/:id" element={<FormPenerimaan />} />
 
         {/* SBBK / Distribusi */}
         <Route path="sbbk" element={<DaftarSBBK />} />
@@ -131,6 +127,8 @@ export default function App() {
 
         {/* Stock Opname + Penyesuaian (gabungan) */}
         <Route path="penyesuaian" element={<PenyesuaianStok />} />
+
+        <Route path="penerimaan/:id" element={<DetailPenerimaan />} />
 
         {/* Riwayat */}
         <Route path="riwayat-transaksi" element={<RiwayatTransaksi />} />

@@ -16,6 +16,8 @@ const errorMiddleware = require("./middlewares/errorMiddleware");
 const permintaanRoutes = require("./routes/permintaanRoutes");
 const sbbkRoutes = require("./routes/sbbkRoutes");
 const batchRoutes = require("./routes/batchRoutes");
+const penerimaanRoutes = require("./routes/penerimaanRoutes");
+const penyesuaianRoutes = require("./routes/penyesuaianRoutes");
 
 // Middleware
 app.use(helmet());
@@ -29,6 +31,8 @@ app.use("/api/referensi", referensiRoutes);
 app.use("/api/permintaan", permintaanRoutes);
 app.use("/api/sbbk", sbbkRoutes);
 app.use("/api/batch", batchRoutes);
+app.use("/api/penerimaan", penerimaanRoutes);
+app.use("/api/penyesuaian", penyesuaianRoutes);
 
 // Endpoint Health Check
 app.get("/api/health", (req, res) => {
