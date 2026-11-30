@@ -466,7 +466,9 @@ export default function Dashboard() {
         <div className="stat-card">
           <div className="label">Jumlah IFK Kab/Kota</div>
           <div className="value">{jumlahIfkAktif}</div>
-          <div className="desc">akun IFK Kab/Kota berstatus aktif</div>
+          <div className="desc">
+            IFK Kab/Kota yang memiliki akun berstatus aktif
+          </div>
         </div>
 
         {/* 4. Jumlah Penerimaan (Bulan Berjalan - Selesai) */}

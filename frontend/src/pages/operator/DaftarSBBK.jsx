@@ -120,6 +120,7 @@ export default function DaftarSBBK() {
                 <th>IFK</th>
                 <th>Untuk Permintaan</th>
                 <th style={{ textAlign: "center" }}>Item</th>
+                <th style={{ textAlign: "center" }}>Cetak Ulang</th>
                 <th>Status</th>
                 <th>Aksi</th>
               </tr>
@@ -163,6 +164,9 @@ export default function DaftarSBBK() {
                     </td>
                     <td style={{ textAlign: "center" }}>
                       {s.items?.length || 0}
+                    </td>
+                    <td style={{ textAlign: "center" }}>
+                      {s.cetakUlangKe || 0}×
                     </td>
                     <td>
                       <span

@@ -12,6 +12,7 @@ export default function DetailSBBK() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [cetakLoading, setCetakLoading] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -49,12 +50,37 @@ export default function DetailSBBK() {
 
   const isDraft = data.status === "draft";
 
-  // Hitung total nilai (estimasi)
+  // Hitung total nilai (estimasi) berdasarkan harga satuan di batch
   const totalNilai =
     data.items?.reduce((sum, it) => {
       const harga = it.batch?.hargaSatuan || 0;
       return sum + harga * it.jumlah;
     }, 0) || 0;
+
+  // Handler Cetak Ulang
+  const handleCetakUlang = async () => {
+    setCetakLoading(true);
+    try {
+      const res = await api.post(`/sbbk/${data.id}/cetak-ulang`);
+      // Update state lokal agar UI langsung berubah tanpa fetch ulang
+      setData({ ...data, cetakUlangKe: res.cetakUlangKe });
+      alert(
+        `PDF SALINAN berhasil diunduh. Total cetak ulang: ${res.cetakUlangKe}×`,
+      );
+    } catch (err) {
+      console.error("[DetailSBBK] Gagal cetak ulang:", err);
+      alert(`Gagal mencatat cetak ulang:\n${err.message}`);
+    } finally {
+      setCetakLoading(false);
+    }
+  };
+
+  // Handler Unduh PDF Asli
+  const handleUnduhAsli = () => {
+    alert(
+      "Mengunduh PDF Asli (Tanpa Watermark SALINAN) — Generator PDF akan diimplementasikan di backend pada fase pengembangan.",
+    );
+  };
 
   return (
     <>
@@ -105,6 +131,14 @@ export default function DetailSBBK() {
               {isDraft ? "Draft" : "Terbit"}
             </span>
           </dd>
+          {!isDraft && (
+            <>
+              <dt>Total Cetak Ulang</dt>
+              <dd>
+                <strong>{data.cetakUlangKe || 0}×</strong>
+              </dd>
+            </>
+          )}
           <dt>Total Estimasi Nilai</dt>
           <dd>
             <strong>{rupiah(totalNilai)}</strong>
@@ -175,22 +209,12 @@ export default function DetailSBBK() {
           <>
             <button
               className="btn"
-              onClick={() =>
-                alert(
-                  `Mengunduh PDF ${data.nomor} — fitur cetak PDF akan diimplementasikan pada fase akhir`,
-                )
-              }
+              onClick={handleCetakUlang}
+              disabled={cetakLoading}
             >
-              Cetak Ulang (SALINAN)
+              {cetakLoading ? "Memproses..." : "Cetak Ulang (SALINAN)"}
             </button>
-            <button
-              className="btn btn-primary"
-              onClick={() =>
-                alert(
-                  `Mengunduh PDF ${data.nomor} — fitur cetak PDF akan diimplementasikan pada fase akhir`,
-                )
-              }
-            >
+            <button className="btn btn-primary" onClick={handleUnduhAsli}>
               Unduh PDF Asli
             </button>
           </>

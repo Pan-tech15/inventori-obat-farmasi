@@ -520,3 +520,34 @@ exports.terbitkanSBBK = async (req, res, next) => {
     next(err);
   }
 };
+
+// ============================================================
+// POST: Catat Cetak Ulang SBBK
+// ============================================================
+exports.catatCetakUlang = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const sbbk = await SBBK.findByPk(id);
+
+    if (!sbbk) {
+      return res.status(404).json({ message: "SBBK tidak ditemukan" });
+    }
+
+    if (sbbk.status !== "terbit") {
+      return res
+        .status(400)
+        .json({ message: "Hanya SBBK terbit yang bisa dicetak ulang" });
+    }
+
+    // Naikkan counter
+    await sbbk.increment("cetakUlangKe", { by: 1 });
+
+    res.json({
+      message: "Aksi cetak ulang dicatat",
+      cetakUlangKe: sbbk.cetakUlangKe,
+    });
+  } catch (err) {
+    console.error("[sbbkController.catatCetakUlang]", err);
+    next(err);
+  }
+};

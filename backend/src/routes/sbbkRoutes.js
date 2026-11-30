@@ -15,5 +15,11 @@ router.delete("/:id", auth, role("Operator"), controller.deleteSBBK);
 
 // Terbitkan SBBK
 router.post("/:id/terbit", auth, role("Operator"), controller.terbitkanSBBK);
+router.post(
+  "/:id/cetak-ulang",
+  auth,
+  role("Operator"),
+  controller.catatCetakUlang,
+);
 
 module.exports = router;
