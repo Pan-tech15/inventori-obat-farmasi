@@ -1,326 +1,45 @@
-import { useState, useMemo } from "react";
-import { mockObat } from "../../data/mockData";
-import {
-  mockBatchObat,
-  mockPenerimaan,
-  getAllSBBK,
-  getAllOpnames,
-  getAllAdjustments,
-  mockRiwayatTransaksi,
-  getExpiryInfo,
-} from "../../data/mockOperator";
+import { useState, useEffect, useMemo } from "react";
+import { api } from "../../api/client";
 import { exportCSV, exportPDFViaPrint } from "../../utils/export";
 
-const daysUntil = (s) => Math.ceil((new Date(s) - new Date()) / 86400000);
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
 const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
-const jenisOf = (kode) => mockObat.find((o) => o.kode === kode)?.jenis || "-";
 
-const LAPORAN = [
-  {
-    id: "stok",
-    label: "Laporan Stok per Batch",
-    dateField: null,
-    useJenisFilter: true,
-    build: () =>
-      mockBatchObat.map((b) => ({
-        ...b,
-        jenis: jenisOf(b.kodeObat),
-        exp: getExpiryInfo(b),
-      })),
-    columns: [
-      { key: "namaObat", label: "Nama Obat" },
-      { key: "noBatch", label: "No Batch" },
-      { key: "expiry", label: "Expiry" },
-      {
-        key: "exp",
-        label: "Status Kedaluwarsa",
-        render: (r) => (
-          <span className={`badge ${r.exp.badgeClass}`}>{r.exp.label}</span>
-        ),
-      },
-      {
-        key: "stok",
-        label: "Stok",
-        align: "right",
-        render: (r) => fmt(r.stok),
-      },
-      { key: "satuan", label: "Satuan" },
-      { key: "jenis", label: "Jenis" },
-      { key: "pabrik", label: "Pabrik" },
-      {
-        key: "hargaSatuan",
-        label: "Harga Satuan",
-        align: "right",
-        render: (r) => rupiah(r.hargaSatuan),
-      },
-      {
-        key: "nilai",
-        label: "Nilai Stok",
-        align: "right",
-        render: (r) => rupiah(r.stok * r.hargaSatuan),
-      },
-    ],
-    summary: (rows) => [
-      { label: "Jumlah Batch", value: fmt(rows.length) },
-      {
-        label: "Total Unit Stok",
-        value: fmt(rows.reduce((s, r) => s + r.stok, 0)),
-      },
-      {
-        label: "Total Nilai Stok",
-        value: rupiah(rows.reduce((s, r) => s + r.stok * r.hargaSatuan, 0)),
-      },
-      {
-        label: "Batch Kedaluwarsa",
-        value: fmt(rows.filter((r) => r.exp.status === "expired").length),
-      },
-    ],
-  },
-  {
-    id: "kartu",
-    label: "Kartu Stok (Mutasi)",
-    dateField: "tanggal",
-    useJenisFilter: false,
-    build: () => mockRiwayatTransaksi,
-    columns: [
-      { key: "tanggal", label: "Tanggal" },
-      { key: "jenis", label: "Jenis Transaksi" },
-      { key: "referensi", label: "Referensi" },
-      { key: "namaObat", label: "Nama Obat" },
-      { key: "noBatch", label: "No Batch" },
-      {
-        key: "masuk",
-        label: "Masuk",
-        align: "right",
-        render: (r) => (r.masuk > 0 ? `+${fmt(r.masuk)}` : "-"),
-      },
-      {
-        key: "keluar",
-        label: "Keluar",
-        align: "right",
-        render: (r) => (r.keluar > 0 ? `-${fmt(r.keluar)}` : "-"),
-      },
-      { key: "keterangan", label: "Keterangan" },
-    ],
-    summary: (rows) => [
-      { label: "Jumlah Mutasi", value: fmt(rows.length) },
-      {
-        label: "Total Masuk",
-        value: fmt(rows.reduce((s, r) => s + r.masuk, 0)),
-      },
-      {
-        label: "Total Keluar",
-        value: fmt(rows.reduce((s, r) => s + r.keluar, 0)),
-      },
-    ],
-  },
-  {
-    id: "penerimaan",
-    label: "Laporan Penerimaan",
-    dateField: "tanggal",
-    useJenisFilter: false,
-    build: () => mockPenerimaan,
-    columns: [
-      { key: "tanggal", label: "Tanggal" },
-      { key: "noSPB", label: "No SPB" },
-      { key: "noSBBK", label: "No SBBK" },
-      { key: "asal", label: "Asal" },
-      { key: "sumberAnggaran", label: "Sumber Anggaran" },
-      { key: "totalItem", label: "Jumlah Item", align: "right" },
-      { key: "status", label: "Status" },
-    ],
-    summary: (rows) => [
-      { label: "Jumlah Dokumen", value: fmt(rows.length) },
-      {
-        label: "Total Item",
-        value: fmt(rows.reduce((s, r) => s + r.totalItem, 0)),
-      },
-      {
-        label: "Discrepancy / Parsial",
-        value: fmt(
-          rows.filter(
-            (r) => r.status === "discrepancy" || r.status === "parsial",
-          ).length,
-        ),
-      },
-    ],
-  },
-  {
-    id: "sbbk",
-    label: "Laporan SBBK / Distribusi",
-    dateField: "tanggal",
-    useJenisFilter: false,
-    build: () => getAllSBBK().filter((s) => s.status === "terbit"),
-    columns: [
-      { key: "nomor", label: "Nomor SBBK" },
-      { key: "tanggal", label: "Tanggal Terbit" },
-      { key: "ifk", label: "IFK Tujuan" },
-      {
-        key: "permintaanNomor",
-        label: "Untuk Permintaan",
-        render: (r) => r.permintaanNomor || "-",
-      },
-      {
-        key: "totalItem",
-        label: "Jumlah Item",
-        align: "right",
-        render: (r) => r.items?.length || 0,
-      },
-      {
-        key: "cetakUlangKe",
-        label: "Cetak Ulang",
-        align: "right",
-        render: (r) => `${r.cetakUlangKe || 0}×`,
-      },
-    ],
-    summary: (rows) => [
-      { label: "Jumlah SBBK", value: fmt(rows.length) },
-      {
-        label: "Total Item Didistribusikan",
-        value: fmt(rows.reduce((s, r) => s + (r.items?.length || 0), 0)),
-      },
-    ],
-  },
-  {
-    id: "expiry",
-    label: "Laporan Obat Mendekati Kedaluwarsa",
-    dateField: null,
-    useJenisFilter: true,
-    build: () =>
-      mockBatchObat
-        .map((b) => ({
-          ...b,
-          jenis: jenisOf(b.kodeObat),
-          exp: getExpiryInfo(b),
-        }))
-        .filter((b) => b.exp.color !== "safe")
-        .sort((a, b) => a.exp.days - b.exp.days),
-    columns: [
-      { key: "namaObat", label: "Obat" },
-      { key: "noBatch", label: "Batch" },
-      { key: "expiry", label: "Expiry" },
-      {
-        key: "exp",
-        label: "Sisa Waktu",
-        render: (r) => (
-          <span className={`badge ${r.exp.badgeClass}`}>{r.exp.label}</span>
-        ),
-      },
-      {
-        key: "stok",
-        label: "Stok",
-        align: "right",
-        render: (r) => fmt(r.stok),
-      },
-    ],
-    summary: (rows) => [
-      { label: "Batch Berisiko", value: fmt(rows.length) },
-      {
-        label: "Total Stok Berisiko",
-        value: fmt(rows.reduce((s, r) => s + r.stok, 0)),
-      },
-      {
-        label: "Sudah Kedaluwarsa",
-        value: fmt(rows.filter((r) => r.exp.status === "expired").length),
-      },
-    ],
-  },
-  {
-    id: "variance",
-    label: "Laporan Variance Stock Opname",
-    dateField: "tanggal",
-    useJenisFilter: false,
-    build: () =>
-      getAllOpnames().flatMap((so) =>
-        (so.items || []).map((it) => ({
-          ...it,
-          periode: so.periode,
-          tanggal: so.tanggal || "-",
-        })),
-      ),
-    columns: [
-      { key: "periode", label: "Periode" },
-      { key: "tanggal", label: "Tanggal" },
-      { key: "namaObat", label: "Obat" },
-      { key: "noBatch", label: "Batch" },
-      {
-        key: "stokSistem",
-        label: "Stok Sistem",
-        align: "right",
-        render: (r) => fmt(r.stokSistem),
-      },
-      {
-        key: "stokFisik",
-        label: "Stok Fisik",
-        align: "right",
-        render: (r) => fmt(r.stokFisik),
-      },
-      {
-        key: "selisih",
-        label: "Selisih",
-        align: "right",
-        render: (r) => (r.selisih > 0 ? `+${r.selisih}` : r.selisih),
-      },
-      { key: "kategoriAlasan", label: "Kategori" },
-      { key: "alasan", label: "Alasan" },
-    ],
-    summary: (rows) => [
-      { label: "Item Diperiksa", value: fmt(rows.length) },
-      {
-        label: "Item Berselisih",
-        value: fmt(rows.filter((r) => r.selisih !== 0).length),
-      },
-      {
-        label: "Total Variance",
-        value: fmt(rows.reduce((s, r) => s + r.selisih, 0)),
-      },
-    ],
-  },
-  {
-    id: "penyesuaian",
-    label: "Laporan Penyesuaian Stok",
-    dateField: "tanggal",
-    useJenisFilter: false,
-    build: () => getAllAdjustments(),
-    columns: [
-      { key: "tanggal", label: "Tanggal" },
-      { key: "referensi", label: "Referensi" },
-      { key: "namaObat", label: "Obat" },
-      { key: "noBatch", label: "Batch" },
-      {
-        key: "jenis",
-        label: "Jenis",
-        render: (r) => (
-          <span
-            className={`badge ${r.jenis === "tambah" ? "badge-success" : "badge-warning"}`}
-          >
-            {r.jenis === "tambah" ? "Tambah" : "Kurang"}
-          </span>
-        ),
-      },
-      {
-        key: "jumlah",
-        label: "Jumlah",
-        align: "right",
-        render: (r) => fmt(r.jumlah),
-      },
-      { key: "kategoriAlasan", label: "Kategori" },
-      { key: "alasan", label: "Alasan" },
-    ],
-    summary: (rows) => [
-      { label: "Jumlah Penyesuaian", value: fmt(rows.length) },
-      {
-        label: "Penambahan",
-        value: fmt(rows.filter((r) => r.jenis === "tambah").length),
-      },
-      {
-        label: "Pengurangan",
-        value: fmt(rows.filter((r) => r.jenis === "kurang").length),
-      },
-    ],
-  },
-];
+// Helper Expiry (sama dengan aturan backend)
+const getExpiryInfo = (expiryDate) => {
+  const d = Math.ceil((new Date(expiryDate) - new Date()) / 86400000);
+  if (d < 0)
+    return {
+      status: "expired",
+      days: d,
+      label: `Kedaluwarsa ${Math.abs(d)} hari lalu`,
+      color: "danger",
+      badgeClass: "badge-danger",
+    };
+  if (d <= 180)
+    return {
+      status: "normal",
+      days: d,
+      label: `${d} hari lagi`,
+      color: "danger",
+      badgeClass: "badge-danger",
+    };
+  if (d <= 240)
+    return {
+      status: "normal",
+      days: d,
+      label: `${d} hari lagi`,
+      color: "warning",
+      badgeClass: "badge-warning",
+    };
+  return {
+    status: "normal",
+    days: d,
+    label: `${d} hari lagi`,
+    color: "safe",
+    badgeClass: "badge-success",
+  };
+};
 
 export default function Laporan() {
   const [jenis, setJenis] = useState("stok");
@@ -329,8 +48,373 @@ export default function Laporan() {
   const [filterJenisObat, setFilterJenisObat] = useState("");
   const [preview, setPreview] = useState(false);
 
+  // State untuk menampung data dari backend
+  const [dbBatches, setDbBatches] = useState([]);
+  const [dbTransaksi, setDbTransaksi] = useState([]);
+  const [dbPenerimaan, setDbPenerimaan] = useState([]);
+  const [dbSBBK, setDbSBBK] = useState([]);
+  const [dbPenyesuaian, setDbPenyesuaian] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  // Fetch semua data secara paralel saat halaman dibuka
+  useEffect(() => {
+    const fetchAllData = async () => {
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        const [batches, transaksi, penerimaan, sbbk, penyesuaian] =
+          await Promise.all([
+            api.get("/batch"),
+            api.get("/transaksi"),
+            api.get("/penerimaan"),
+            api.get("/sbbk"),
+            api.get("/penyesuaian"),
+          ]);
+        setDbBatches(batches);
+        setDbTransaksi(transaksi);
+        setDbPenerimaan(penerimaan);
+        setDbSBBK(sbbk);
+        setDbPenyesuaian(penyesuaian);
+      } catch (err) {
+        console.error("[Laporan] Gagal fetch data:", err);
+        setErrorMsg(err.message || "Gagal memuat data laporan.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAllData();
+  }, []);
+
+  // Definisi Laporan (menggunakan data dari state backend)
+  const LAPORAN = [
+    {
+      id: "stok",
+      label: "Laporan Stok per Batch",
+      dateField: null,
+      useJenisFilter: true,
+      build: () =>
+        dbBatches.map((b) => {
+          const exp = getExpiryInfo(b.expiry);
+          return {
+            ...b,
+            namaObat: b.obat?.nama,
+            satuan: b.obat?.satuan,
+            jenis: b.obat?.jenis,
+            exp,
+          };
+        }),
+      columns: [
+        { key: "namaObat", label: "Nama Obat" },
+        { key: "noBatch", label: "No Batch" },
+        { key: "expiry", label: "Expiry" },
+        {
+          key: "exp",
+          label: "Status Kedaluwarsa",
+          render: (r) => (
+            <span className={`badge ${r.exp.badgeClass}`}>{r.exp.label}</span>
+          ),
+        },
+        {
+          key: "stok",
+          label: "Stok",
+          align: "right",
+          render: (r) => fmt(r.stok),
+        },
+        { key: "satuan", label: "Satuan" },
+        { key: "jenis", label: "Jenis" },
+        {
+          key: "hargaSatuan",
+          label: "Harga Satuan",
+          align: "right",
+          render: (r) => rupiah(r.hargaSatuan),
+        },
+        { key: "pabrik", label: "Pabrik" },
+        { key: "sumberAnggaran", label: "Sumber Anggaran" },
+      ],
+      summary: (rows) => [
+        { label: "Jumlah Batch", value: fmt(rows.length) },
+        {
+          label: "Total Unit Stok",
+          value: fmt(rows.reduce((s, r) => s + r.stok, 0)),
+        },
+        {
+          label: "Total Nilai Stok",
+          value: rupiah(rows.reduce((s, r) => s + r.stok * r.hargaSatuan, 0)),
+        },
+        {
+          label: "Batch Kedaluwarsa",
+          value: fmt(rows.filter((r) => r.exp.status === "expired").length),
+        },
+      ],
+    },
+    {
+      id: "kartu",
+      label: "Kartu Stok (Mutasi)",
+      dateField: "tanggal",
+      useJenisFilter: false,
+      build: () =>
+        dbTransaksi.map((t) => ({
+          ...t,
+          namaObat: t.obat?.nama,
+          noBatch: t.batch?.noBatch,
+        })),
+      columns: [
+        { key: "tanggal", label: "Tanggal" },
+        { key: "jenis", label: "Jenis Transaksi" },
+        { key: "referensi", label: "Referensi" },
+        { key: "namaObat", label: "Nama Obat" },
+        { key: "noBatch", label: "No Batch" },
+        {
+          key: "masuk",
+          label: "Masuk",
+          align: "right",
+          render: (r) => (r.masuk > 0 ? `+${fmt(r.masuk)}` : "-"),
+        },
+        {
+          key: "keluar",
+          label: "Keluar",
+          align: "right",
+          render: (r) => (r.keluar > 0 ? `-${fmt(r.keluar)}` : "-"),
+        },
+        { key: "keterangan", label: "Keterangan" },
+      ],
+      summary: (rows) => [
+        { label: "Jumlah Mutasi", value: fmt(rows.length) },
+        {
+          label: "Total Masuk",
+          value: fmt(rows.reduce((s, r) => s + (r.masuk || 0), 0)),
+        },
+        {
+          label: "Total Keluar",
+          value: fmt(rows.reduce((s, r) => s + (r.keluar || 0), 0)),
+        },
+      ],
+    },
+    {
+      id: "penerimaan",
+      label: "Laporan Penerimaan",
+      dateField: "tanggal",
+      useJenisFilter: false,
+      build: () => dbPenerimaan,
+      columns: [
+        { key: "tanggal", label: "Tanggal" },
+        { key: "noSPB", label: "No SPB" },
+        { key: "noSBBK", label: "No SBBK" },
+        { key: "asal", label: "Asal" },
+        { key: "sumberAnggaran", label: "Sumber Anggaran" },
+        {
+          key: "totalItem",
+          label: "Jumlah Item",
+          align: "right",
+          render: (r) => r.items?.length || 0,
+        },
+        {
+          key: "status",
+          label: "Status",
+          render: (r) => {
+            const labels = {
+              selesai: "Selesai",
+              discrepancy: "Ketidaksesuaian",
+              parsial: "Parsial",
+              pending: "Menunggu",
+            };
+            return labels[r.status] || r.status;
+          },
+        },
+      ],
+      summary: (rows) => [
+        { label: "Jumlah Dokumen", value: fmt(rows.length) },
+        {
+          label: "Total Item",
+          value: fmt(rows.reduce((s, r) => s + (r.items?.length || 0), 0)),
+        },
+        {
+          label: "Discrepancy / Parsial",
+          value: fmt(
+            rows.filter(
+              (r) => r.status === "discrepancy" || r.status === "parsial",
+            ).length,
+          ),
+        },
+      ],
+    },
+    {
+      id: "sbbk",
+      label: "Laporan SBBK / Distribusi",
+      dateField: "tanggal",
+      useJenisFilter: false,
+      build: () => dbSBBK.filter((s) => s.status === "terbit"),
+      columns: [
+        { key: "nomor", label: "Nomor SBBK" },
+        { key: "tanggal", label: "Tanggal Terbit" },
+        { key: "ifk", label: "IFK Tujuan" },
+        {
+          key: "permintaanNomor",
+          label: "Untuk Permintaan",
+          render: (r) => r.permintaan?.nomorSurat || "-",
+        },
+        {
+          key: "totalItem",
+          label: "Jumlah Item",
+          align: "right",
+          render: (r) => r.items?.length || 0,
+        },
+      ],
+      summary: (rows) => [
+        { label: "Jumlah SBBK", value: fmt(rows.length) },
+        {
+          label: "Total Item Didistribusikan",
+          value: fmt(rows.reduce((s, r) => s + (r.items?.length || 0), 0)),
+        },
+      ],
+    },
+    {
+      id: "expiry",
+      label: "Laporan Obat Mendekati Kedaluwarsa",
+      dateField: null,
+      useJenisFilter: true,
+      build: () =>
+        dbBatches
+          .map((b) => {
+            const exp = getExpiryInfo(b.expiry);
+            return { ...b, namaObat: b.obat?.nama, jenis: b.obat?.jenis, exp };
+          })
+          .filter((b) => b.exp.color !== "safe" && b.exp.status !== "expired")
+          .sort((a, b) => a.exp.days - b.exp.days),
+      columns: [
+        { key: "namaObat", label: "Obat" },
+        { key: "noBatch", label: "Batch" },
+        { key: "expiry", label: "Expiry" },
+        {
+          key: "exp",
+          label: "Sisa Waktu",
+          render: (r) => (
+            <span className={`badge ${r.exp.badgeClass}`}>{r.exp.label}</span>
+          ),
+        },
+        {
+          key: "stok",
+          label: "Stok",
+          align: "right",
+          render: (r) => fmt(r.stok),
+        },
+        { key: "satuan", label: "Satuan", render: (r) => r.obat?.satuan },
+      ],
+      summary: (rows) => [
+        { label: "Batch Berisiko", value: fmt(rows.length) },
+        {
+          label: "Total Stok Berisiko",
+          value: fmt(rows.reduce((s, r) => s + r.stok, 0)),
+        },
+      ],
+    },
+    {
+      id: "variance",
+      label: "Laporan Variance Stock Opname",
+      dateField: "tanggal",
+      useJenisFilter: false,
+      build: () =>
+        dbPenyesuaian
+          .filter((p) => p.tipe === "opname")
+          .flatMap((so) =>
+            (so.items || []).map((it) => ({
+              ...it,
+              nomor: so.nomor,
+              tanggal: so.tanggal,
+              namaObat: it.batch?.obat?.nama || "-", // Perlu relasi batch -> obat, jika belum ada di API, fallback ke nama obat
+              noBatch: it.batch?.noBatch || "-",
+            })),
+          ),
+      columns: [
+        { key: "nomor", label: "No. Opname" },
+        { key: "tanggal", label: "Tanggal" },
+        { key: "namaObat", label: "Obat" },
+        { key: "noBatch", label: "Batch" },
+        {
+          key: "stokSistem",
+          label: "Stok Sistem",
+          align: "right",
+          render: (r) => fmt(r.stokSistem),
+        },
+        {
+          key: "stokFisik",
+          label: "Stok Fisik",
+          align: "right",
+          render: (r) => fmt(r.stokFisik),
+        },
+        {
+          key: "selisih",
+          label: "Selisih",
+          align: "right",
+          render: (r) => (r.selisih > 0 ? `+${r.selisih}` : r.selisih),
+        },
+        { key: "kategoriAlasan", label: "Kategori" },
+        { key: "alasan", label: "Alasan" },
+      ],
+      summary: (rows) => [
+        { label: "Item Diperiksa", value: fmt(rows.length) },
+        {
+          label: "Item Berselisih",
+          value: fmt(rows.filter((r) => r.selisih !== 0).length),
+        },
+        {
+          label: "Total Variance",
+          value: fmt(rows.reduce((s, r) => s + r.selisih, 0)),
+        },
+      ],
+    },
+    {
+      id: "penyesuaian",
+      label: "Laporan Penyesuaian Stok (Manual)",
+      dateField: "tanggal",
+      useJenisFilter: false,
+      build: () =>
+        dbPenyesuaian
+          .filter((p) => p.tipe === "manual")
+          .flatMap((so) =>
+            (so.items || []).map((it) => ({
+              ...it,
+              nomor: so.nomor,
+              tanggal: so.tanggal,
+              namaObat: it.batch?.obat?.nama || "-",
+              noBatch: it.batch?.noBatch || "-",
+            })),
+          ),
+      columns: [
+        { key: "nomor", label: "No. Dokumen" },
+        { key: "tanggal", label: "Tanggal" },
+        { key: "namaObat", label: "Obat" },
+        { key: "noBatch", label: "Batch" },
+        {
+          key: "selisih",
+          label: "Jumlah",
+          align: "right",
+          render: (r) => (r.selisih > 0 ? `+${r.selisih}` : r.selisih),
+        },
+        { key: "kategoriAlasan", label: "Kategori" },
+        { key: "alasan", label: "Alasan" },
+      ],
+      summary: (rows) => [
+        { label: "Jumlah Penyesuaian", value: fmt(rows.length) },
+        {
+          label: "Penambahan",
+          value: fmt(rows.filter((r) => r.selisih > 0).length),
+        },
+        {
+          label: "Pengurangan",
+          value: fmt(rows.filter((r) => r.selisih < 0).length),
+        },
+      ],
+    },
+  ];
+
   const config = LAPORAN.find((l) => l.id === jenis);
-  const allRows = useMemo(() => config.build(), [config]);
+  const allRows = useMemo(
+    () => config.build(),
+    [config, dbBatches, dbTransaksi, dbPenerimaan, dbSBBK, dbPenyesuaian],
+  );
 
   const rows = useMemo(() => {
     return allRows.filter((r) => {
@@ -366,6 +450,13 @@ export default function Laporan() {
     );
   };
 
+  if (loading)
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data laporan...</div>
+      </div>
+    );
+
   return (
     <>
       <div className="page-header">
@@ -374,6 +465,8 @@ export default function Laporan() {
           <p>Pilih jenis laporan, terapkan filter, lalu preview dan ekspor.</p>
         </div>
       </div>
+
+      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="card">
         <div className="section-title">Parameter Laporan</div>
@@ -463,8 +556,8 @@ export default function Laporan() {
       {preview && (
         <>
           <div className="info-banner warning no-print">
-            <strong>PREVIEW — DATA SIMULASI.</strong> Angka dari data contoh,
-            bukan basis data produksi.
+            <strong>PREVIEW LAPORAN.</strong> Data ditarik langsung dari
+            database PostgreSQL.
           </div>
 
           <div className="stat-grid">

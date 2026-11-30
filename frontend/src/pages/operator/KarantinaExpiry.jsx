@@ -1,64 +1,103 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  mockBatchObat,
-  getObatInfo,
-  getExpiryInfo,
-  jenisProgramOptions,
-  matchesJenisValue,
-} from "../../data/mockOperator";
+import { api } from "../../api/client";
 
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
 const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
+const getExpiryInfo = (expiryDate) => {
+  const d = Math.ceil((new Date(expiryDate) - new Date()) / 86400000);
+  if (d < 0)
+    return {
+      status: "expired",
+      days: d,
+      label: `Kedaluwarsa ${Math.abs(d)} hari lalu`,
+      color: "danger",
+      badgeClass: "badge-danger",
+    };
+  if (d <= 180)
+    return {
+      status: "normal",
+      days: d,
+      label: `${d} hari lagi`,
+      color: "danger",
+      badgeClass: "badge-danger",
+    };
+  if (d <= 240)
+    return {
+      status: "normal",
+      days: d,
+      label: `${d} hari lagi`,
+      color: "warning",
+      badgeClass: "badge-warning",
+    };
+  return {
+    status: "normal",
+    days: d,
+    label: `${d} hari lagi`,
+    color: "safe",
+    badgeClass: "badge-success",
+  };
+};
+
 export default function KarantinaExpiry() {
   const navigate = useNavigate();
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [filterTab, setFilterTab] = useState("warning");
   const [filterJenis, setFilterJenis] = useState("");
   const [search, setSearch] = useState("");
 
-  const semuaBatch = mockBatchObat.filter((b) => {
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await api.get("/batch");
+        setData(res);
+      } catch (err) {
+        console.error("[KarantinaExpiry] Gagal fetch:", err);
+        setErrorMsg("Gagal memuat data.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Klasifikasi berdasarkan expiry
+  const semuaBatch = data.filter((b) => {
     if (!filterJenis) return true;
-    const info = getObatInfo(b.kodeObat);
-    return matchesJenisValue(info, filterJenis);
+    return b.obat?.jenis === filterJenis;
   });
 
   const peringatan = semuaBatch
-    .filter((b) => {
-      const info = getExpiryInfo(b);
-      return info.status === "normal" && info.color !== "safe";
-    })
-    .sort((a, b) => getExpiryInfo(a).days - getExpiryInfo(b).days);
+    .map((b) => ({ ...b, exp: getExpiryInfo(b.expiry) }))
+    .filter((b) => b.exp.status === "normal" && b.exp.color !== "safe")
+    .sort((a, b) => a.exp.days - b.exp.days);
 
   const expired = semuaBatch
-    .filter((b) => getExpiryInfo(b).status === "expired")
-    .sort((a, b) => getExpiryInfo(a).days - getExpiryInfo(b).days);
+    .map((b) => ({ ...b, exp: getExpiryInfo(b.expiry) }))
+    .filter((b) => b.exp.status === "expired")
+    .sort((a, b) => a.exp.days - b.exp.days);
 
-  const data = filterTab === "warning" ? peringatan : expired;
+  let activeData = filterTab === "warning" ? peringatan : expired;
 
-  const filtered = data.filter((b) => {
+  // Filter Pencarian
+  activeData = activeData.filter((b) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
-      b.namaObat.toLowerCase().includes(q) ||
+      b.obat?.nama.toLowerCase().includes(q) ||
       b.noBatch.toLowerCase().includes(q)
     );
   });
 
-  const handleCatatPemusnahan = (b) => {
-    navigate(
-      `/operator/penyesuaian?tab=penyesuaian&batchId=${b.id}&kategori=Kedaluwarsa&jumlah=${b.stok}`,
+  if (loading)
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data...</div>
+      </div>
     );
-  };
-
-  const handleCatatDistribusi = (b) => {
-    const info = getObatInfo(b.kodeObat);
-    const jenisParam =
-      info.jenis === "Program" ? `Program:${info.program}` : "Buffer";
-    navigate(
-      `/operator/sbbk/baru?jenis=${jenisParam}&obat=${b.kodeObat}&batch=${b.noBatch}`,
-    );
-  };
 
   return (
     <>
@@ -66,13 +105,13 @@ export default function KarantinaExpiry() {
         <div>
           <h2>Peringatan Kedaluwarsa</h2>
           <p>
-            Batch normal yang mendekati kedaluwarsa (warna merah/oranye/kuning)
-            dan batch yang sudah kedaluwarsa. Prioritaskan distribusi untuk yang
-            mendekati expired. Batch kedaluwarsa tidak bisa didistribusikan dan
-            harus dimusnahkan.
+            Batch yang mendekati kedaluwarsa (merah/kuning) dan batch yang sudah
+            kedaluwarsa.
           </p>
         </div>
       </div>
+
+      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="stat-grid">
         <div className="stat-card">
@@ -87,19 +126,7 @@ export default function KarantinaExpiry() {
           <div className="value" style={{ color: "var(--danger)" }}>
             {expired.length}
           </div>
-          <div className="desc">perlu berita acara pemusnahan</div>
-        </div>
-        <div className="stat-card">
-          <div className="label">Total Nilai Berisiko</div>
-          <div className="value" style={{ fontSize: 16 }}>
-            {rupiah(
-              [...peringatan, ...expired].reduce(
-                (s, b) => s + b.stok * b.hargaSatuan,
-                0,
-              ),
-            )}
-          </div>
-          <div className="desc">stok × harga satuan</div>
+          <div className="desc">perlu pemusnahan</div>
         </div>
       </div>
 
@@ -115,15 +142,12 @@ export default function KarantinaExpiry() {
             onChange={(e) => setFilterJenis(e.target.value)}
           >
             <option value="">Semua Jenis</option>
-            {jenisProgramOptions.map((j) => (
-              <option key={j.value} value={j.value}>
-                {j.label}
-              </option>
-            ))}
+            <option value="Program">Program</option>
+            <option value="Buffer">Buffer</option>
           </select>
           <span className="spacer" />
           <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} batch
+            {activeData.length} batch
           </span>
         </div>
 
@@ -156,7 +180,7 @@ export default function KarantinaExpiry() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {activeData.length === 0 ? (
                 <tr>
                   <td colSpan={7}>
                     <div className="empty-state">
@@ -165,114 +189,83 @@ export default function KarantinaExpiry() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((b) => {
-                  const info = getObatInfo(b.kodeObat);
-                  const exp = getExpiryInfo(b);
-                  const jenisParam =
-                    info.jenis === "Program"
-                      ? `Program:${info.program}`
-                      : "Buffer";
-
-                  return (
-                    <tr key={b.id}>
-                      <td>
-                        <div
-                          style={{ display: "flex", flexDirection: "column" }}
-                        >
-                          <strong style={{ fontSize: 12 }}>{b.namaObat}</strong>
-                          <span
-                            className={`badge ${info.jenis === "Program" ? "badge-info" : "badge-warning"}`}
-                            style={{
-                              fontSize: 9,
-                              alignSelf: "flex-start",
-                              marginTop: 2,
-                            }}
-                          >
-                            {info.jenis === "Program"
-                              ? `Program: ${info.program}`
-                              : "Buffer"}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <code>{b.noBatch}</code>
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{b.expiry}</td>
-                      <td>
-                        <span className={`badge ${exp.badgeClass}`}>
-                          {exp.label}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        {fmt(b.stok)} {b.satuan}
-                      </td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        {rupiah(b.stok * b.hargaSatuan)}
-                      </td>
-                      <td style={{ textAlign: "center" }}>
-                        <div
+                activeData.map((b) => (
+                  <tr key={b.id}>
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        <strong style={{ fontSize: 12 }}>{b.obat?.nama}</strong>
+                        <span
+                          className={`badge ${b.obat?.jenis === "Program" ? "badge-info" : "badge-warning"}`}
                           style={{
-                            display: "flex",
-                            gap: 4,
-                            justifyContent: "center",
-                            flexWrap: "wrap",
+                            fontSize: 9,
+                            alignSelf: "flex-start",
+                            marginTop: 2,
                           }}
                         >
-                          {exp.status === "expired" ? (
-                            <button
-                              className="btn btn-sm btn-danger"
-                              onClick={() => handleCatatPemusnahan(b)}
-                            >
-                              Catat Pemusnahan (buka Penyesuaian)
-                            </button>
-                          ) : (
-                            <button
-                              className="btn btn-sm btn-primary"
-                              onClick={() => handleCatatDistribusi(b)}
-                              title="Prioritaskan distribusi batch ini"
-                            >
-                              Distribusikan
-                            </button>
-                          )}
+                          {b.obat?.jenis === "Program"
+                            ? `Program: ${b.obat.program}`
+                            : "Buffer"}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <code>{b.noBatch}</code>
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>{b.expiry}</td>
+                    <td>
+                      <span className={`badge ${b.exp.badgeClass}`}>
+                        {b.exp.label}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      {fmt(b.stok)} {b.obat?.satuan}
+                    </td>
+                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      {rupiah(b.stok * b.hargaSatuan)}
+                    </td>
+                    <td style={{ textAlign: "center" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 4,
+                          justifyContent: "center",
+                        }}
+                      >
+                        {b.exp.status === "expired" ? (
                           <button
-                            className="btn btn-sm"
+                            className="btn btn-sm btn-danger"
                             onClick={() =>
                               navigate(
-                                `/operator/kartu-stok?jenis=${jenisParam}&obat=${b.kodeObat}&batch=${b.noBatch}`,
+                                `/operator/penyesuaian?tab=manual&batchId=${b.id}&kategori=Kedaluwarsa`,
                               )
                             }
                           >
-                            Kartu Stok
+                            Catat Pemusnahan
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
+                        ) : (
+                          <button
+                            className="btn btn-sm btn-primary"
+                            onClick={() => navigate(`/operator/sbbk/baru`)}
+                          >
+                            Distribusikan
+                          </button>
+                        )}
+                        <button
+                          className="btn btn-sm"
+                          onClick={() =>
+                            navigate(`/operator/kartu-stok?batch=${b.id}`)
+                          }
+                        >
+                          Kartu Stok
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
-
-        {filterTab === "warning" && peringatan.length > 0 && (
-          <div className="info-banner warning" style={{ marginTop: 16 }}>
-            <strong>Perhatian:</strong> Batch dengan warna merah/oranye/kuning
-            masih berstatus <strong>Normal</strong> dan{" "}
-            <strong>bisa didistribusikan</strong>. Semakin merah warnanya,
-            semakin urgen untuk segera disalurkan sebelum kedaluwarsa. Klik{" "}
-            <strong>Distribusikan</strong> untuk langsung ke Form SBBK dengan
-            batch ini terpilih.
-          </div>
-        )}
-
-        {filterTab === "expired" && expired.length > 0 && (
-          <div className="info-banner danger" style={{ marginTop: 16 }}>
-            <strong>Perhatian:</strong> Batch kedaluwarsa{" "}
-            <strong>tidak bisa didistribusikan</strong> dan harus dimusnahkan
-            dengan berita acara resmi. Klik <strong>Catat Pemusnahan</strong>{" "}
-            untuk mencatat nomor BA.
-          </div>
-        )}
       </div>
     </>
   );

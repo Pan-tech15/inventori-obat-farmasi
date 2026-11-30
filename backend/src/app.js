@@ -18,6 +18,7 @@ const sbbkRoutes = require("./routes/sbbkRoutes");
 const batchRoutes = require("./routes/batchRoutes");
 const penerimaanRoutes = require("./routes/penerimaanRoutes");
 const penyesuaianRoutes = require("./routes/penyesuaianRoutes");
+const transaksiRoutes = require("./routes/transaksiRoutes");
 
 // Middleware
 app.use(helmet());
@@ -33,6 +34,7 @@ app.use("/api/sbbk", sbbkRoutes);
 app.use("/api/batch", batchRoutes);
 app.use("/api/penerimaan", penerimaanRoutes);
 app.use("/api/penyesuaian", penyesuaianRoutes);
+app.use("/api/transaksi", transaksiRoutes);
 
 // Endpoint Health Check
 app.get("/api/health", (req, res) => {

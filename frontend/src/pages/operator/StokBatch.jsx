@@ -1,72 +1,105 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  mockBatchObat,
-  getObatInfo,
-  getExpiryInfo,
-  jenisProgramOptions,
-  matchesJenisValue,
-} from "../../data/mockOperator";
+import { api } from "../../api/client";
 
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
 const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
+// Helper Expiry (sesuai aturan 180/240 hari)
+const getExpiryInfo = (expiryDate) => {
+  const d = Math.ceil((new Date(expiryDate) - new Date()) / 86400000);
+  if (d < 0)
+    return {
+      status: "expired",
+      label: "Kedaluwarsa",
+      cls: "badge-expiry-danger",
+    };
+  if (d <= 180)
+    return {
+      status: "normal",
+      label: `${d} hari`,
+      cls: "badge-expiry-warning",
+    };
+  if (d <= 240)
+    return {
+      status: "normal",
+      label: `${d} hari`,
+      cls: "badge-expiry-warning",
+    };
+  return { status: "normal", label: `${d} hari`, cls: "badge-expiry-safe" };
+};
+
 export default function StokBatch() {
   const navigate = useNavigate();
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterJenis, setFilterJenis] = useState("");
 
-  const filtered = mockBatchObat
-    .filter((b) => {
-      const q = search.toLowerCase();
-      const matchSearch =
-        !q ||
-        b.namaObat.toLowerCase().includes(q) ||
-        b.noBatch.toLowerCase().includes(q);
+  useEffect(() => {
+    const fetchBatches = async () => {
+      setLoading(true);
+      try {
+        const res = await api.get("/batch");
+        setData(res);
+      } catch (err) {
+        console.error("[StokBatch] Gagal fetch:", err);
+        setErrorMsg("Gagal memuat data stok.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchBatches();
+  }, []);
 
-      const exp = getExpiryInfo(b);
-      const matchStatus = !filterStatus || exp.status === filterStatus;
-
-      const info = getObatInfo(b.kodeObat);
-      const matchJenis = !filterJenis || matchesJenisValue(info, filterJenis);
-
-      return matchSearch && matchStatus && matchJenis;
-    })
-    .sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+  const filtered = data.filter((b) => {
+    const q = search.toLowerCase();
+    const matchSearch =
+      !q ||
+      b.obat?.nama.toLowerCase().includes(q) ||
+      b.noBatch.toLowerCase().includes(q);
+    const matchStatus = !filterStatus || b.status === filterStatus;
+    const matchJenis = !filterJenis || b.obat?.jenis === filterJenis;
+    return matchSearch && matchStatus && matchJenis;
+  });
 
   const totalStok = filtered.reduce((s, b) => s + b.stok, 0);
   const totalNilai = filtered.reduce((s, b) => s + b.stok * b.hargaSatuan, 0);
+
+  if (loading)
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data...</div>
+      </div>
+    );
 
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Stok &amp; Batch</h2>
-          <p>
-            Daftar stok per batch, diurutkan dari expiry terdekat (FEFO). Batch
-            mendekati kedaluwarsa ditandai warna sesuai sisa hari.
-          </p>
+          <p>Daftar stok per batch, diurutkan dari expiry terdekat (FEFO).</p>
         </div>
       </div>
+
+      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="stat-grid">
         <div className="stat-card">
           <div className="label">Jumlah Batch</div>
           <div className="value">{fmt(filtered.length)}</div>
-          <div className="desc">setelah filter</div>
         </div>
         <div className="stat-card">
           <div className="label">Total Unit Stok</div>
           <div className="value">{fmt(totalStok)}</div>
-          <div className="desc">jumlah seluruh batch</div>
         </div>
         <div className="stat-card">
           <div className="label">Total Nilai Stok</div>
           <div className="value" style={{ fontSize: 20 }}>
             {rupiah(totalNilai)}
           </div>
-          <div className="desc">stok × harga satuan</div>
         </div>
       </div>
 
@@ -82,11 +115,8 @@ export default function StokBatch() {
             onChange={(e) => setFilterJenis(e.target.value)}
           >
             <option value="">Semua Jenis</option>
-            {jenisProgramOptions.map((j) => (
-              <option key={j.value} value={j.value}>
-                {j.label}
-              </option>
-            ))}
+            <option value="Program">Program</option>
+            <option value="Buffer">Buffer</option>
           </select>
           <select
             value={filterStatus}
@@ -106,12 +136,10 @@ export default function StokBatch() {
           className="info-banner info"
           style={{ fontSize: 12, marginBottom: 12 }}
         >
-          <strong>Panduan warna sisa waktu:</strong>{" "}
-          <span className="badge badge-danger">Merah</span> ≤ 6 bulan atau
-          kedaluwarsa · <span className="badge badge-warning">Kuning</span> ≤ 8
-          bulan · <span className="badge badge-success">Hijau</span> &gt; 8
-          bulan. Warna hanya panduan prioritas — semua batch normal tetap bisa
-          didistribusikan.
+          <strong>Panduan warna:</strong>{" "}
+          <span className="badge badge-danger">Merah</span> ≤ 6 bulan ·{" "}
+          <span className="badge badge-warning">Kuning</span> ≤ 8 bulan ·{" "}
+          <span className="badge badge-success">Hijau</span> &gt; 8 bulan.
         </div>
 
         <div className="table-wrap">
@@ -130,91 +158,72 @@ export default function StokBatch() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9}>
-                    <div className="empty-state">
-                      Tidak ada batch yang sesuai filter.
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((b) => {
-                  const exp = getExpiryInfo(b);
-                  const info = getObatInfo(b.kodeObat);
-                  const jenisParam =
-                    info.jenis === "Program"
-                      ? `Program:${info.program}`
-                      : "Buffer";
-
-                  return (
-                    <tr key={b.id}>
-                      <td>
-                        <strong style={{ fontSize: 13 }}>{b.namaObat}</strong>
-                      </td>
-                      <td>
-                        <span
-                          className={`badge ${info.jenis === "Program" ? "badge-info" : "badge-warning"}`}
-                        >
-                          {info.jenis === "Program"
-                            ? `Program: ${info.program}`
-                            : "Buffer"}
-                        </span>
-                      </td>
-                      <td>
-                        <code>{b.noBatch}</code>
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>
-                        {b.expiry}{" "}
-                        <span
-                          className={`badge ${exp.badgeClass}`}
-                          style={{ marginLeft: 6 }}
-                        >
-                          {exp.label}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <strong>{fmt(b.stok)}</strong>{" "}
-                        <span
-                          style={{ fontSize: 11, color: "var(--gray-600)" }}
-                        >
-                          {b.satuan}
-                        </span>
-                      </td>
-                      <td
-                        style={{
-                          textAlign: "right",
-                          whiteSpace: "nowrap",
-                          fontSize: 12,
-                        }}
+              {filtered.map((b) => {
+                const exp = getExpiryInfo(b.expiry);
+                return (
+                  <tr key={b.id}>
+                    <td>
+                      <strong style={{ fontSize: 13 }}>
+                        {b.obat?.nama || "-"}
+                      </strong>
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${b.obat?.jenis === "Program" ? "badge-info" : "badge-warning"}`}
                       >
-                        {rupiah(b.hargaSatuan)}
-                      </td>
-                      <td style={{ fontSize: 12 }}>{b.pabrik}</td>
-                      <td>
-                        <span
-                          className={`badge ${exp.status === "normal" ? "badge-success" : "badge-danger"}`}
-                        >
-                          {exp.status === "normal" ? "Normal" : "Kedaluwarsa"}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "center" }}>
-                        <button
-                          className="btn btn-sm"
-                          onClick={() =>
-                            navigate(
-                              `/operator/kartu-stok?jenis=${jenisParam}&obat=${b.kodeObat}&batch=${b.noBatch}`,
-                            )
-                          }
-                          title="Lihat kartu stok batch ini"
-                        >
-                          Kartu Stok
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+                        {b.obat?.jenis === "Program"
+                          ? `Program: ${b.obat.program}`
+                          : "Buffer"}
+                      </span>
+                    </td>
+                    <td>
+                      <code>{b.noBatch}</code>
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {b.expiry}{" "}
+                      <span
+                        className={`badge ${exp.cls}`}
+                        style={{ marginLeft: 6 }}
+                      >
+                        {exp.label}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      <strong>{fmt(b.stok)}</strong>{" "}
+                      <span style={{ fontSize: 11, color: "var(--gray-600)" }}>
+                        {b.obat?.satuan}
+                      </span>
+                    </td>
+                    <td
+                      style={{
+                        textAlign: "right",
+                        whiteSpace: "nowrap",
+                        fontSize: 12,
+                      }}
+                    >
+                      {rupiah(b.hargaSatuan)}
+                    </td>
+                    <td style={{ fontSize: 12 }}>{b.pabrik}</td>
+                    <td>
+                      <span
+                        className={`badge ${b.status === "normal" ? "badge-success" : "badge-danger"}`}
+                      >
+                        {b.status === "normal" ? "Normal" : "Kedaluwarsa"}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "center" }}>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() =>
+                          navigate(`/operator/kartu-stok?batch=${b.id}`)
+                        }
+                      >
+                        Kartu Stok
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

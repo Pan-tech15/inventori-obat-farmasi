@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
@@ -7,18 +7,8 @@ const currentYear = new Date().getFullYear();
 const currentMonth = new Date().getMonth() + 1;
 
 const bulanList = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
 
 const kategoriAlasan = [
@@ -145,8 +135,8 @@ function FormOpname({ onSaved }) {
     (r) => r.kategoriAlasan !== "" && r.alasan.trim() !== "",
   );
 
-  const canFinalize =
-    filledCount === totalCount && !hasNegative && allAlasanFilled;
+  // PERBAIKAN: Izinkan finalisasi parsial (minimal 1 item diisi)
+  const canFinalize = filledCount > 0 && !hasNegative && allAlasanFilled;
 
   const handleSimpan = async () => {
     if (!canFinalize) return;
@@ -158,7 +148,8 @@ function FormOpname({ onSaved }) {
         tipe: "opname",
         tanggal: new Date().toISOString().slice(0, 10),
         catatan,
-        items: rows.map((r) => ({
+        // PERBAIKAN: Hanya kirim baris yang diisi (filledRows), bukan semua rows
+        items: filledRows.map((r) => ({
           batchId: r.batchId,
           stokFisik: Number(r.stokFisik),
           kategoriAlasan: r.kategoriAlasan,
@@ -168,6 +159,23 @@ function FormOpname({ onSaved }) {
 
       const res = await api.post("/penyesuaian", payload);
       alert(res.message);
+      
+      // Reset form setelah berhasil
+      const updatedBatches = await api.get("/batch");
+      const activeBatches = updatedBatches.filter((b) => b.status === "normal");
+      setRows(
+        activeBatches.map((b) => ({
+          batchId: b.id,
+          namaObat: b.obat.nama,
+          satuan: b.obat.satuan,
+          noBatch: b.noBatch,
+          stokSistem: b.stok,
+          stokFisik: "",
+          kategoriAlasan: "",
+          alasan: "",
+        })),
+      );
+
       onSaved?.();
     } catch (err) {
       console.error("[FormOpname] Gagal simpan:", err);
@@ -368,8 +376,9 @@ function FormOpname({ onSaved }) {
               marginTop: 6,
             }}
           >
-            {filledCount !== totalCount &&
-              `${totalCount - filledCount} item belum diisi. `}
+            {filledCount === 0 && "Minimal isi 1 item stok fisik. "}
+            {filledCount > 0 && filledCount !== totalCount &&
+              `(${totalCount - filledCount} item dibiarkan kosong & tidak akan diubah). `}
             {hasNegative && "Stok fisik tidak boleh negatif. "}
             {!allAlasanFilled &&
               "Item selisih belum lengkap alasan/kategorinya."}
@@ -487,7 +496,7 @@ function FormManual({ onSaved }) {
         <div className="info-banner success">
           <strong>✓ Penyesuaian disimpan.</strong> {saved.namaObat} batch{" "}
           <code>{saved.noBatch}</code>: stok{" "}
-          {saved.jenis === "tambah" ? "bertambah" : "berkurang"} {jumlah} unit,
+          {saved.jenis === "tambah" ? "bertambah" : "berkurang"} {saved.jumlah} unit,
           dari <strong>{fmt(saved.stokSebelum)}</strong> menjadi{" "}
           <strong>{fmt(saved.stokSetelah)}</strong>.
         </div>
@@ -655,6 +664,8 @@ function RiwayatGabungan({ refreshKey }) {
 
   return (
     <div className="card">
+      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
+      
       <div className="filter-bar">
         <select
           value={filterTipe}
