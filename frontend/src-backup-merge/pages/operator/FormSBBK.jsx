@@ -32,7 +32,9 @@ export default function FormSBBK() {
   const [sbbkId, setSbbkId] = useState(draftId ? Number(draftId) : null);
   const [nomor, setNomor] = useState("");
   const [permintaanId, setPermintaanId] = useState("");
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(
+    new Date().toLocaleDateString("en-CA"),
+  );
   const [allocations, setAllocations] = useState({});
   const [showTerbitConfirm, setShowTerbitConfirm] = useState(false);
   const [savedAsDraft, setSavedAsDraft] = useState(false);

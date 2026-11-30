@@ -40,7 +40,7 @@ export default function MonitoringTransaksi() {
         );
       });
       exportCSV(
-        `Monitoring_Penerimaan_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_Penerimaan_${new Date().toLocaleDateString("en-CA")}.csv`,
         [
           "Tanggal",
           "No SPB",
@@ -72,7 +72,7 @@ export default function MonitoringTransaksi() {
         );
       });
       exportCSV(
-        `Monitoring_SBBK_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_SBBK_${new Date().toLocaleDateString("en-CA")}.csv`,
         ["Nomor", "Tanggal", "IFK", "Item", "Status", "Cetak Ulang"],
         rows.map((r) => [
           r.nomor,
@@ -107,7 +107,7 @@ export default function MonitoringTransaksi() {
         );
       });
       exportCSV(
-        `Monitoring_Variance_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_Variance_${new Date().toLocaleDateString("en-CA")}.csv`,
         [
           "Periode",
           "Tanggal",
@@ -147,7 +147,7 @@ export default function MonitoringTransaksi() {
         );
       });
       exportCSV(
-        `Monitoring_Adjustment_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_Adjustment_${new Date().toLocaleDateString("en-CA")}.csv`,
         ["Tanggal", "Obat", "Batch", "Jenis", "Jumlah", "Alasan", "Referensi"],
         rows.map((r) => [
           r.tanggal,

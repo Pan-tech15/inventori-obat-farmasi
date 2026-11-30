@@ -45,7 +45,7 @@ export default function MonitoringPersediaan() {
 
   const handleExportCSV = () => {
     exportCSV(
-      `Monitoring_Persediaan_${new Date().toISOString().slice(0, 10)}.csv`,
+      `Monitoring_Persediaan_${new Date().toLocaleDateString("en-CA")}.csv`,
       [
         "Nama Obat",
         "Batch",

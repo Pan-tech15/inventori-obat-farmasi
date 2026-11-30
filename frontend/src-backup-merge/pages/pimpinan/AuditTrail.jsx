@@ -29,7 +29,7 @@ export default function AuditTrail() {
 
   const handleExportCSV = () => {
     exportCSV(
-      `Audit_Trail_${new Date().toISOString().slice(0, 10)}.csv`,
+      `Audit_Trail_${new Date().toLocaleDateString("en-CA")}.csv`,
       ["Waktu", "User", "Modul", "Aksi", "Entitas", "Alasan", "IP"],
       filtered.map((a) => [
         a.waktu,

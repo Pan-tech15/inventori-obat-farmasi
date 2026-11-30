@@ -7,8 +7,18 @@ const currentYear = new Date().getFullYear();
 const currentMonth = new Date().getMonth() + 1;
 
 const bulanList = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
 ];
 
 const kategoriAlasan = [
@@ -146,7 +156,7 @@ function FormOpname({ onSaved }) {
     try {
       const payload = {
         tipe: "opname",
-        tanggal: new Date().toISOString().slice(0, 10),
+        tanggal: new Date().toLocaleDateString("en-CA"),
         catatan,
         // PERBAIKAN: Hanya kirim baris yang diisi (filledRows), bukan semua rows
         items: filledRows.map((r) => ({
@@ -159,7 +169,7 @@ function FormOpname({ onSaved }) {
 
       const res = await api.post("/penyesuaian", payload);
       alert(res.message);
-      
+
       // Reset form setelah berhasil
       const updatedBatches = await api.get("/batch");
       const activeBatches = updatedBatches.filter((b) => b.status === "normal");
@@ -377,7 +387,8 @@ function FormOpname({ onSaved }) {
             }}
           >
             {filledCount === 0 && "Minimal isi 1 item stok fisik. "}
-            {filledCount > 0 && filledCount !== totalCount &&
+            {filledCount > 0 &&
+              filledCount !== totalCount &&
               `(${totalCount - filledCount} item dibiarkan kosong & tidak akan diubah). `}
             {hasNegative && "Stok fisik tidak boleh negatif. "}
             {!allAlasanFilled &&
@@ -441,7 +452,7 @@ function FormManual({ onSaved }) {
     try {
       const payload = {
         tipe: "manual",
-        tanggal: new Date().toISOString().slice(0, 10),
+        tanggal: new Date().toLocaleDateString("en-CA"),
         catatan: `Penyesuaian manual batch ${selected.noBatch}`,
         items: [
           {
@@ -496,8 +507,8 @@ function FormManual({ onSaved }) {
         <div className="info-banner success">
           <strong>✓ Penyesuaian disimpan.</strong> {saved.namaObat} batch{" "}
           <code>{saved.noBatch}</code>: stok{" "}
-          {saved.jenis === "tambah" ? "bertambah" : "berkurang"} {saved.jumlah} unit,
-          dari <strong>{fmt(saved.stokSebelum)}</strong> menjadi{" "}
+          {saved.jenis === "tambah" ? "bertambah" : "berkurang"} {saved.jumlah}{" "}
+          unit, dari <strong>{fmt(saved.stokSebelum)}</strong> menjadi{" "}
           <strong>{fmt(saved.stokSetelah)}</strong>.
         </div>
       )}
@@ -665,7 +676,7 @@ function RiwayatGabungan({ refreshKey }) {
   return (
     <div className="card">
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
-      
+
       <div className="filter-bar">
         <select
           value={filterTipe}

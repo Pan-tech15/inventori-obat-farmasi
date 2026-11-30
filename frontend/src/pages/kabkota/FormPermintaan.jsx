@@ -9,7 +9,7 @@ export default function FormPermintaanKabKota() {
   const session = JSON.parse(localStorage.getItem("session") || "{}");
   const kabKota = session.kabKota || "";
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA");
   const [daftarObat, setDaftarObat] = useState([]);
   const [loadingObat, setLoadingObat] = useState(true);
   const [errorObat, setErrorObat] = useState("");

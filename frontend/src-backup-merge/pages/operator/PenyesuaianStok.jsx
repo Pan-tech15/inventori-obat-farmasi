@@ -186,7 +186,7 @@ function FormOpname({ onSaved, activeDraftId, onDraftIdChange }) {
     }));
 
     const tanggal =
-      status === "selesai" ? new Date().toISOString().slice(0, 10) : "";
+      status === "selesai" ? new Date().toLocaleDateString("en-CA") : "";
     const nomor = generateNomor(status, bulan, tahun);
 
     const baseData = {
@@ -710,7 +710,7 @@ function FormPenyesuaian({ prefill, onSaved }) {
   const doSimpan = () => {
     const adj = {
       id: Date.now(),
-      tanggal: new Date().toISOString().slice(0, 10),
+      tanggal: new Date().toLocaleDateString("en-CA"),
       obatId: selected.obatId,
       namaObat: selected.namaObat,
       noBatch: selected.noBatch,
@@ -720,7 +720,7 @@ function FormPenyesuaian({ prefill, onSaved }) {
       alasan: form.alasan,
       referensi:
         form.referensi ||
-        `ADJ-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${String(Math.floor(Math.random() * 900) + 100)}`,
+        `ADJ-${new Date().toLocaleDateString("en-CA").replace(/-/g, "")}-${String(Math.floor(Math.random() * 900) + 100)}`,
     };
     saveAdjustment(adj);
     setSaved({ ...adj, stokSebelum: selected.stok, stokSetelah });
@@ -1068,7 +1068,7 @@ function RiwayatGabungan({ refreshKey, onLanjutkanDraft }) {
     downloadCSV(
       headers,
       rows,
-      `RiwayatOpname_${new Date().toISOString().slice(0, 10)}.csv`,
+      `RiwayatOpname_${new Date().toLocaleDateString("en-CA")}.csv`,
     );
   };
 
@@ -1098,7 +1098,7 @@ function RiwayatGabungan({ refreshKey, onLanjutkanDraft }) {
     downloadCSV(
       headers,
       rows,
-      `RiwayatPenyesuaian_${new Date().toISOString().slice(0, 10)}.csv`,
+      `RiwayatPenyesuaian_${new Date().toLocaleDateString("en-CA")}.csv`,
     );
   };
 

@@ -28,8 +28,8 @@ export default function MonitoringTransaksi() {
       keys.some((k) =>
         String(r[k] || "")
           .toLowerCase()
-          .includes(q)
-      )
+          .includes(q),
+      ),
     );
   };
 
@@ -37,8 +37,17 @@ export default function MonitoringTransaksi() {
     if (tab === "penerimaan") {
       const rows = filterBySearch(mockPenerimaan, ["noSPB", "noSBBK", "asal"]);
       exportCSV(
-        `Monitoring_Penerimaan_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Tanggal", "No SPB", "No SBBK", "Asal", "Sumber Anggaran", "Item", "Status", "Catatan"],
+        `Monitoring_Penerimaan_${new Date().toLocaleDateString("en-CA")}.csv`,
+        [
+          "Tanggal",
+          "No SPB",
+          "No SBBK",
+          "Asal",
+          "Sumber Anggaran",
+          "Item",
+          "Status",
+          "Catatan",
+        ],
         rows.map((r) => [
           r.tanggal,
           r.noSPB,
@@ -48,12 +57,12 @@ export default function MonitoringTransaksi() {
           r.totalItem,
           r.status,
           r.catatan || "-",
-        ])
+        ]),
       );
     } else if (tab === "sbbk") {
       const rows = filterBySearch(mockSBBK, ["nomor", "ifk"]);
       exportCSV(
-        `Monitoring_SBBK_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_SBBK_${new Date().toLocaleDateString("en-CA")}.csv`,
         ["Nomor", "Tanggal", "IFK", "Item", "Status", "Cetak Ulang"],
         rows.map((r) => [
           r.nomor,
@@ -62,7 +71,7 @@ export default function MonitoringTransaksi() {
           r.totalItem,
           r.status,
           r.cetakUlangKe,
-        ])
+        ]),
       );
     } else if (tab === "opname") {
       const rows = mockStockOpname.flatMap((so) =>
@@ -70,12 +79,21 @@ export default function MonitoringTransaksi() {
           ...it,
           periode: so.periode,
           tanggal: so.tanggal,
-        }))
+        })),
       );
       const filtered = filterBySearch(rows, ["periode", "namaObat", "noBatch"]);
       exportCSV(
-        `Monitoring_Variance_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Periode", "Tanggal", "Obat", "Batch", "Stok Sistem", "Stok Fisik", "Selisih", "Alasan"],
+        `Monitoring_Variance_${new Date().toLocaleDateString("en-CA")}.csv`,
+        [
+          "Periode",
+          "Tanggal",
+          "Obat",
+          "Batch",
+          "Stok Sistem",
+          "Stok Fisik",
+          "Selisih",
+          "Alasan",
+        ],
         filtered.map((r) => [
           r.periode,
           r.tanggal,
@@ -85,12 +103,16 @@ export default function MonitoringTransaksi() {
           r.stokFisik,
           r.selisih,
           r.alasan,
-        ])
+        ]),
       );
     } else {
-      const rows = filterBySearch(mockAdjustment, ["namaObat", "noBatch", "alasan"]);
+      const rows = filterBySearch(mockAdjustment, [
+        "namaObat",
+        "noBatch",
+        "alasan",
+      ]);
       exportCSV(
-        `Monitoring_Adjustment_${new Date().toISOString().slice(0, 10)}.csv`,
+        `Monitoring_Adjustment_${new Date().toLocaleDateString("en-CA")}.csv`,
         ["Tanggal", "Obat", "Batch", "Jenis", "Jumlah", "Alasan", "Referensi"],
         rows.map((r) => [
           r.tanggal,
@@ -100,7 +122,7 @@ export default function MonitoringTransaksi() {
           r.jumlah,
           r.alasan,
           r.referensi,
-        ])
+        ]),
       );
     }
   };
@@ -166,7 +188,7 @@ function TabPenerimaan({ search }) {
       !q ||
       r.noSPB.toLowerCase().includes(q) ||
       r.noSBBK.toLowerCase().includes(q) ||
-      r.asal.toLowerCase().includes(q)
+      r.asal.toLowerCase().includes(q),
   );
 
   return (
@@ -229,7 +251,7 @@ function TabSBBK({ search }) {
     (r) =>
       !q ||
       r.nomor.toLowerCase().includes(q) ||
-      r.ifk.toLowerCase().includes(q)
+      r.ifk.toLowerCase().includes(q),
   );
 
   return (
@@ -285,14 +307,14 @@ function TabOpname({ search }) {
       ...it,
       periode: so.periode,
       tanggal: so.tanggal,
-    }))
+    })),
   );
   const rows = allItems.filter(
     (r) =>
       !q ||
       r.periode.toLowerCase().includes(q) ||
       r.namaObat.toLowerCase().includes(q) ||
-      r.noBatch.toLowerCase().includes(q)
+      r.noBatch.toLowerCase().includes(q),
   );
 
   const totalVariance = rows.reduce((s, r) => s + r.selisih, 0);
@@ -386,7 +408,7 @@ function TabAdjustment({ search }) {
       !q ||
       r.namaObat.toLowerCase().includes(q) ||
       r.noBatch.toLowerCase().includes(q) ||
-      r.alasan.toLowerCase().includes(q)
+      r.alasan.toLowerCase().includes(q),
   );
 
   return (

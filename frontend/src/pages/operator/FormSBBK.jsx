@@ -21,7 +21,9 @@ export default function FormSBBK() {
   const [permintaan, setPermintaan] = useState(null);
   const [daftarPermintaan, setDaftarPermintaan] = useState([]); // Untuk dropdown
   const [batches, setBatches] = useState([]);
-  const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+  const [tanggal, setTanggal] = useState(
+    new Date().toLocaleDateString("en-CA"),
+  );
   const [allocations, setAllocations] = useState([]);
 
   // Fetch data awal

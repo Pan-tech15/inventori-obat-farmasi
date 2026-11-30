@@ -288,7 +288,7 @@ exports.resolvePenerimaan = async (req, res, next) => {
         // Catat jurnal transaksi
         await Transaksi.create(
           {
-            tanggal: new Date().toISOString().slice(0, 10),
+            tanggal: new Date().toLocaleDateString("en-CA"),
             jenis: "Penerimaan",
             referensi: penerimaan.noSPB,
             obatId: itemDb.obatId,

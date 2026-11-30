@@ -62,7 +62,7 @@ export default function FormPenerimaan() {
   const [form, setForm] = useState({
     noSPB: "",
     noSBBK: "",
-    tanggal: new Date().toISOString().slice(0, 10),
+    tanggal: new Date().toLocaleDateString("en-CA"),
     asal: "Kemenkes RI",
     sumberAnggaran: "APBN Kemenkes",
     catatan: "",
