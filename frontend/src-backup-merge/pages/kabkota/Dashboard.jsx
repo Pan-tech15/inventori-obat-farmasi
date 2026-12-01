@@ -1,16 +1,16 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { mockPermintaan } from "../../data/mockOperator";
+import { api } from "../../api/client";
 
 const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
-
 const STATUS_LABEL = {
   pending: "Menunggu",
-  disetujui: "Disetujui",
+  diproses: "Diproses",
   selesai: "Selesai",
 };
 const STATUS_CLASS = {
   pending: "badge-warning",
-  disetujui: "badge-info",
+  diproses: "badge-info",
   selesai: "badge-success",
 };
 
@@ -19,17 +19,55 @@ export default function DashboardKabKota() {
   const session = JSON.parse(localStorage.getItem("session") || "{}");
   const kabKota = session.kabKota || "";
 
-  const permintaanSaya = mockPermintaan.filter((p) => p.kabKota === kabKota);
-  const pending = permintaanSaya.filter((p) => p.status === "pending").length;
-  const disetujui = permintaanSaya.filter((p) => p.status === "disetujui").length;
-  const selesai = permintaanSaya.filter((p) => p.status === "selesai").length;
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        // Backend otomatis memfilter hanya permintaan milik Kab/Kota ini
+        const result = await api.get("/permintaan");
+        setData(result);
+      } catch (err) {
+        console.error("[DashboardKabKota] Gagal fetch:", err);
+        setErrorMsg(err.message || "Gagal memuat data dashboard.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Hitung Statistik
+  const totalPermintaan = data.length;
+  const pending = data.filter((p) => p.status === "pending").length;
+  const diproses = data.filter((p) => p.status === "diproses").length;
+  const selesai = data.filter((p) => p.status === "selesai").length;
+
+  // Ambil 5 permintaan terbaru untuk tabel
+  const permintaanTerbaru = [...data]
+    .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal))
+    .slice(0, 5);
+
+  if (loading)
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data dashboard...</div>
+      </div>
+    );
 
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Beranda {kabKota}</h2>
-          <p>Selamat datang, {session.nama || "Staf"} — kelola permintaan obat Anda</p>
+          <p>
+            Selamat datang, {session.nama || "Staf"} — kelola permintaan obat
+            Anda di sini.
+          </p>
         </div>
         <button
           className="btn btn-primary"
@@ -39,41 +77,85 @@ export default function DashboardKabKota() {
         </button>
       </div>
 
+      {errorMsg && (
+        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+          {errorMsg}
+        </div>
+      )}
+
+      {/* 4 KARTU RINGKASAN */}
       <div className="stat-grid">
         <div
           className="stat-card"
-          style={{ cursor: "pointer" }}
           onClick={() => navigate("/kabkota/permintaan")}
+          style={{ cursor: "pointer" }}
+          title="Klik untuk melihat semua permintaan"
         >
           <div className="label">Total Permintaan</div>
-          <div className="value">{permintaanSaya.length}</div>
-          <div className="desc">seluruh permintaan saya</div>
+          <div className="value">{totalPermintaan}</div>
+          <div className="desc">seluruh permintaan Anda</div>
         </div>
-        <div className="stat-card">
+
+        <div
+          className="stat-card"
+          onClick={() => navigate("/kabkota/permintaan")}
+          style={{ cursor: "pointer" }}
+          title="Klik untuk melihat permintaan berstatus Menunggu"
+        >
           <div className="label">Menunggu</div>
-          <div className="value" style={{ color: "var(--warning)" }}>{pending}</div>
-          <div className="desc">belum diproses operator</div>
+          <div className="value" style={{ color: "var(--warning)" }}>
+            {pending}
+          </div>
+          <div className="desc">belum diproses Operator</div>
         </div>
-        <div className="stat-card">
-          <div className="label">Disetujui</div>
-          <div className="value" style={{ color: "var(--info)" }}>{disetujui}</div>
-          <div className="desc">sudah disetujui, belum dikirim</div>
+
+        <div
+          className="stat-card"
+          onClick={() => navigate("/kabkota/permintaan")}
+          style={{ cursor: "pointer" }}
+          title="Klik untuk melihat permintaan yang sedang diproses"
+        >
+          <div className="label">Diproses</div>
+          <div className="value" style={{ color: "var(--info)" }}>
+            {diproses}
+          </div>
+          <div className="desc">sedang disiapkan SBBK-nya</div>
         </div>
-        <div className="stat-card">
+
+        <div
+          className="stat-card"
+          onClick={() => navigate("/kabkota/permintaan")}
+          style={{ cursor: "pointer" }}
+          title="Klik untuk melihat permintaan yang sudah selesai"
+        >
           <div className="label">Selesai</div>
-          <div className="value" style={{ color: "var(--success)" }}>{selesai}</div>
-          <div className="desc">sudah dikirim ke IFK</div>
+          <div className="value" style={{ color: "var(--success)" }}>
+            {selesai}
+          </div>
+          <div className="desc">obat sudah didistribusikan</div>
         </div>
       </div>
 
+      {/* TABEL PERMINTAAN TERBARU */}
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+          }}
+        >
           <h3 style={{ fontSize: 15 }}>Permintaan Terbaru</h3>
-          <button className="btn btn-sm" onClick={() => navigate("/kabkota/permintaan")}>
+          <button
+            className="btn btn-sm"
+            onClick={() => navigate("/kabkota/permintaan")}
+          >
             Lihat Semua
           </button>
         </div>
-        {permintaanSaya.length === 0 ? (
+
+        {permintaanTerbaru.length === 0 ? (
           <div className="empty-state">
             Belum ada permintaan. Klik "+ Buat Permintaan" untuk memulai.
           </div>
@@ -86,20 +168,28 @@ export default function DashboardKabKota() {
                   <th>Tanggal</th>
                   <th style={{ textAlign: "center" }}>Item</th>
                   <th>Status</th>
+                  <th>Catatan</th>
                   <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {permintaanSaya.slice(0, 5).map((p) => (
+                {permintaanTerbaru.map((p) => (
                   <tr key={p.id}>
-                    <td><code>{p.nomorSurat}</code></td>
-                    <td style={{ whiteSpace: "nowrap" }}>{p.tanggal}</td>
-                    <td style={{ textAlign: "center" }}>{p.items.length}</td>
                     <td>
-                      <span className={`badge ${STATUS_CLASS[p.status]}`}>
-                        {STATUS_LABEL[p.status]}
+                      <code>{p.nomorSurat}</code>
+                    </td>
+                    <td style={{ whiteSpace: "nowrap" }}>{p.tanggal}</td>
+                    <td style={{ textAlign: "center" }}>
+                      {p.items?.length || 0}
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${STATUS_CLASS[p.status] || "badge-gray"}`}
+                      >
+                        {STATUS_LABEL[p.status] || p.status}
                       </span>
                     </td>
+                    <td style={{ fontSize: 12 }}>{p.catatan || "-"}</td>
                     <td>
                       <button
                         className="btn btn-sm"
