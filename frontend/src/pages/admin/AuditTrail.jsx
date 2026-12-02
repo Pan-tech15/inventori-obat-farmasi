@@ -15,6 +15,34 @@ const formatWaktu = (iso) => {
   });
 };
 
+const getAksiBadge = (aksi = "") => {
+  const upper = aksi.toUpperCase();
+  if (
+    upper.includes("HAPUS") ||
+    upper.includes("NONAKTIF") ||
+    upper.includes("GAGAL")
+  ) {
+    return "badge-danger";
+  }
+  if (
+    upper.includes("TAMBAH") ||
+    upper.includes("TERBIT") ||
+    upper.includes("BACKUP") ||
+    upper.includes("BERHASIL")
+  ) {
+    return "badge-success";
+  }
+  if (
+    upper.includes("UBAH") ||
+    upper.includes("EDIT") ||
+    upper.includes("UPDATE") ||
+    upper.includes("SESUAI")
+  ) {
+    return "badge-info";
+  }
+  return "badge-gray";
+};
+
 export default function AuditTrail() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +55,7 @@ export default function AuditTrail() {
     setErrorMsg("");
     try {
       const data = await api.get("/audit-trail");
-      setLogs(data);
+      setLogs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("[AuditTrail] Gagal memuat log:", err);
       setErrorMsg(err.message || "Gagal memuat data audit trail.");
@@ -62,7 +90,15 @@ export default function AuditTrail() {
       alert("Tidak ada data untuk diekspor.");
       return;
     }
-    const headers = ["Waktu", "Username", "Nama", "Modul", "Aksi", "Entitas", "Keterangan"];
+    const headers = [
+      "Waktu",
+      "Username",
+      "Nama",
+      "Modul",
+      "Aksi",
+      "Entitas",
+      "Keterangan",
+    ];
     const rows = filtered.map((a) => [
       formatWaktu(a.createdAt),
       a.user?.username || "sistem",
@@ -72,29 +108,64 @@ export default function AuditTrail() {
       a.entitas || "-",
       a.alasan || "-",
     ]);
-    exportCSV(`audit-trail-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    exportCSV(
+      `audit-trail-${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
   };
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>Audit Trail</h2>
-          <p>Log semua aksi sistem dari PostgreSQL. Read-only dan tidak dapat dihapus.</p>
+          <h2>Jejak Audit Sistem (Audit Trail)</h2>
+          <p>
+            Rekaman permanen setiap aktivitas pengguna dan perubahan data.
+            Bersifat read-only.
+          </p>
         </div>
-        <button className="btn" onClick={handleExport} disabled={loading}>
+        <button
+          className="btn btn-primary"
+          onClick={handleExport}
+          disabled={loading}
+        >
           Ekspor CSV
         </button>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
-          <button className="btn btn-sm" style={{ marginLeft: 12 }} onClick={fetchLogs}>
+          <button
+            className="btn btn-sm"
+            style={{ marginLeft: 12 }}
+            onClick={fetchLogs}
+          >
             Coba Lagi
           </button>
         </div>
       )}
+
+      <div className="stat-grid">
+        <div className="stat-card accent-slate">
+          <div className="label">Total Rekaman Audit</div>
+          <div className="value">{logs.length.toLocaleString("id-ID")}</div>
+          <div className="desc">Log permanen PostgreSQL</div>
+        </div>
+        <div className="stat-card accent-green">
+          <div className="label">Modul Terpantau</div>
+          <div className="value" style={{ color: "var(--primary)" }}>
+            {modulList.length}
+          </div>
+          <div className="desc">Kategori aktivitas tercatat</div>
+        </div>
+        <div className="stat-card accent-teal">
+          <div className="label">Hasil Filter Aktif</div>
+          <div className="value">{filtered.length.toLocaleString("id-ID")}</div>
+          <div className="desc">Baris siap diekspor</div>
+        </div>
+      </div>
 
       <div className="card">
         <div className="filter-bar">
@@ -102,8 +173,12 @@ export default function AuditTrail() {
             placeholder="Cari user, entitas, aksi, keterangan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 260 }}
           />
-          <select value={filterModul} onChange={(e) => setFilterModul(e.target.value)}>
+          <select
+            value={filterModul}
+            onChange={(e) => setFilterModul(e.target.value)}
+          >
             <option value="">Semua Modul</option>
             {modulList.map((m) => (
               <option key={m} value={m}>
@@ -112,7 +187,7 @@ export default function AuditTrail() {
             ))}
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>{filtered.length} log</span>
+          <span className="badge badge-gray">{filtered.length} log</span>
         </div>
 
         <div className="table-wrap">
@@ -120,7 +195,7 @@ export default function AuditTrail() {
             <thead>
               <tr>
                 <th>Waktu</th>
-                <th>User</th>
+                <th>Pengguna</th>
                 <th>Modul</th>
                 <th>Aksi</th>
                 <th>Entitas</th>
@@ -137,25 +212,35 @@ export default function AuditTrail() {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty-state">Tidak ada log yang sesuai.</div>
+                    <div className="empty-state">
+                      Tidak ada log yang sesuai filter.
+                    </div>
                   </td>
                 </tr>
               ) : (
                 filtered.map((a) => (
                   <tr key={a.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>{formatWaktu(a.createdAt)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {formatWaktu(a.createdAt)}
+                    </td>
                     <td>
                       <code>{a.user?.username || "sistem"}</code>
                       {a.user?.nama && (
-                        <div style={{ fontSize: 11, color: "var(--gray-500)" }}>{a.user.nama}</div>
+                        <div className="cell-sub">{a.user.nama}</div>
                       )}
                     </td>
-                    <td>{a.modul}</td>
+                    <td className="cell-title">{a.modul}</td>
                     <td>
-                      <span className="badge badge-gray">{a.aksi}</span>
+                      <span className={`badge ${getAksiBadge(a.aksi)}`}>
+                        {a.aksi}
+                      </span>
                     </td>
-                    <td>{a.entitas || "-"}</td>
-                    <td>{a.alasan || "-"}</td>
+                    <td>
+                      <code>{a.entitas || "-"}</code>
+                    </td>
+                    <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
+                      {a.alasan || "-"}
+                    </td>
                   </tr>
                 ))
               )}

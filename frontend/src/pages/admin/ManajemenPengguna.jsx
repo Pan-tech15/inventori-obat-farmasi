@@ -13,6 +13,13 @@ const emptyForm = {
   status: "Aktif",
 };
 
+const ROLE_BADGE = {
+  Admin: "badge-danger",
+  Operator: "badge-success",
+  "Kab/Kota": "badge-info",
+  Pimpinan: "badge-warning",
+};
+
 export default function ManajemenPengguna() {
   const session = JSON.parse(localStorage.getItem("session") || "{}");
 
@@ -45,12 +52,11 @@ export default function ManajemenPengguna() {
         }),
       ]);
 
-      setUsers(usersRes);
+      setUsers(Array.isArray(usersRes) ? usersRes : []);
 
-      // Ambil nama Kab/Kota dari kolom keterangan (atau nama jika keterangan '-')
       const wilayahList = Array.from(
         new Set(
-          refIfkRes
+          (Array.isArray(refIfkRes) ? refIfkRes : [])
             .map((r) =>
               r.keterangan && r.keterangan !== "-" ? r.keterangan : r.nama,
             )
@@ -175,14 +181,20 @@ export default function ManajemenPengguna() {
     });
   };
 
+  const aktifCount = users.filter((u) => u.status === "Aktif").length;
+  const provCount = users.filter((u) =>
+    ["Admin", "Operator", "Pimpinan"].includes(u.role),
+  ).length;
+  const kabKotaCount = users.filter((u) => u.role === "Kab/Kota").length;
+
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Manajemen Pengguna</h2>
           <p>
-            Kelola akun dan role pengguna. Pengguna tidak dihapus permanen —
-            hanya dinonaktifkan.
+            Kelola hak akses dan status akun pengguna. Akun tidak dihapus
+            permanen untuk menjaga jejak audit.
           </p>
         </div>
         <button className="btn btn-primary" onClick={openTambah}>
@@ -191,7 +203,7 @@ export default function ManajemenPengguna() {
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -203,23 +215,58 @@ export default function ManajemenPengguna() {
         </div>
       )}
 
+      <div className="stat-grid">
+        <div className="stat-card accent-slate">
+          <div className="label">Total Akun Terdaftar</div>
+          <div className="value">{users.length}</div>
+          <div className="desc">Seluruh role sistem</div>
+        </div>
+        <div className="stat-card accent-green">
+          <div className="label">Pengguna Aktif</div>
+          <div className="value" style={{ color: "var(--primary)" }}>
+            {aktifCount}
+          </div>
+          <div className="desc">{users.length - aktifCount} akun nonaktif</div>
+        </div>
+        <div className="stat-card accent-teal">
+          <div className="label">Internal Provinsi</div>
+          <div className="value">{provCount}</div>
+          <div className="desc">Admin, Operator &amp; Pimpinan</div>
+        </div>
+        <div className="stat-card accent-amber">
+          <div className="label">Admin IFK Kab/Kota</div>
+          <div className="value">{kabKotaCount}</div>
+          <div className="desc">Akun pemohon distribusi</div>
+        </div>
+      </div>
+
       <div className="card">
         <div className="filter-bar">
+          <div className="segmented-group">
+            {[
+              { key: "", label: "Semua Role" },
+              { key: "Admin", label: "Admin" },
+              { key: "Operator", label: "Operator" },
+              { key: "Kab/Kota", label: "Kab/Kota" },
+              { key: "Pimpinan", label: "Pimpinan" },
+            ].map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                className={`segmented-btn ${filterRole === r.key ? "active" : ""}`}
+                onClick={() => setFilterRole(r.key)}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
           <input
             placeholder="Cari nama, username, email, wilayah..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 230 }}
           />
-          <select
-            value={filterRole}
-            onChange={(e) => setFilterRole(e.target.value)}
-          >
-            <option value="">Semua Role</option>
-            <option value="Admin">Admin</option>
-            <option value="Operator">Operator</option>
-            <option value="Kab/Kota">Kab/Kota</option>
-            <option value="Pimpinan">Pimpinan</option>
-          </select>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
@@ -229,30 +276,28 @@ export default function ManajemenPengguna() {
             <option value="Nonaktif">Nonaktif</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} pengguna
-          </span>
+          <span className="badge badge-gray">{filtered.length} pengguna</span>
         </div>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
-                <th>Nama</th>
+                <th style={{ width: 44 }}>No</th>
+                <th>Nama Lengkap</th>
                 <th>Username</th>
                 <th>Email</th>
                 <th>Role</th>
                 <th>Wilayah (Kab/Kota)</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={8}>
-                    <div className="empty-state">Memuat data pengguna...</div>
+                    <div className="empty-state">Memuat daftar pengguna...</div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
@@ -270,21 +315,30 @@ export default function ManajemenPengguna() {
                     <tr key={u.id}>
                       <td>{i + 1}</td>
                       <td>
-                        {u.nama}{" "}
-                        {isSelf && (
-                          <span
-                            style={{ fontSize: 11, color: "var(--gray-500)" }}
-                          >
-                            (Anda)
-                          </span>
-                        )}
+                        <div className="cell-title">
+                          {u.nama}{" "}
+                          {isSelf && (
+                            <span
+                              className="badge badge-gray"
+                              style={{ marginLeft: 6, fontSize: 10 }}
+                            >
+                              Anda
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <code>{u.username}</code>
                       </td>
-                      <td>{u.email || "-"}</td>
+                      <td style={{ color: "var(--gray-600)" }}>
+                        {u.email || "-"}
+                      </td>
                       <td>
-                        <span className="badge badge-info">{u.role}</span>
+                        <span
+                          className={`badge ${ROLE_BADGE[u.role] || "badge-gray"}`}
+                        >
+                          {u.role}
+                        </span>
                       </td>
                       <td>{u.role === "Kab/Kota" ? u.kabKota || "-" : "-"}</td>
                       <td>
@@ -294,26 +348,27 @@ export default function ManajemenPengguna() {
                           {u.status}
                         </span>
                       </td>
-                      <td>
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => openEdit(u)}
-                          style={{ marginRight: 6 }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => handleToggleStatus(u)}
-                          disabled={isSelf || toggling}
-                          title={
-                            isSelf
-                              ? "Tidak dapat menonaktifkan akun sendiri"
-                              : ""
-                          }
-                        >
-                          {u.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}
-                        </button>
+                      <td className="num-col">
+                        <div style={{ display: "inline-flex", gap: 6 }}>
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => openEdit(u)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className={`btn btn-sm ${u.status === "Aktif" ? "btn-danger" : ""}`}
+                            onClick={() => handleToggleStatus(u)}
+                            disabled={isSelf || toggling}
+                            title={
+                              isSelf
+                                ? "Tidak dapat menonaktifkan akun sendiri"
+                                : ""
+                            }
+                          >
+                            {u.status === "Aktif" ? "Nonaktifkan" : "Aktifkan"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -326,7 +381,7 @@ export default function ManajemenPengguna() {
 
       {showForm && (
         <Modal
-          title={editing ? "Edit Pengguna" : "Tambah Pengguna"}
+          title={editing ? "Edit Data Pengguna" : "Tambah Pengguna Baru"}
           onClose={() => !saving && setShowForm(false)}
           footer={
             <>
@@ -342,7 +397,7 @@ export default function ManajemenPengguna() {
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? "Menyimpan..." : "Simpan"}
+                {saving ? "Menyimpan..." : "Simpan Pengguna"}
               </button>
             </>
           }
@@ -393,7 +448,7 @@ export default function ManajemenPengguna() {
               />
             </div>
             <div className="form-group">
-              <label>Role</label>
+              <label>Role Akses *</label>
               <select
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value })}
@@ -439,7 +494,7 @@ export default function ManajemenPengguna() {
               </div>
             )}
             <div className="form-group">
-              <label>Status</label>
+              <label>Status Akun</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -460,6 +515,7 @@ export default function ManajemenPengguna() {
           onConfirm={confirmAction.onConfirm}
           onCancel={() => !toggling && setConfirmAction(null)}
           confirmLabel={toggling ? "Memproses..." : "Ya, Lanjutkan"}
+          danger
         />
       )}
     </>

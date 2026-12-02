@@ -27,7 +27,7 @@ export default function RiwayatLogin() {
     setErrorMsg("");
     try {
       const logs = await api.get("/audit-trail/login-history");
-      const mapped = logs.map((l) => ({
+      const mapped = (Array.isArray(logs) ? logs : []).map((l) => ({
         id: l.id,
         waktu: formatWaktu(l.createdAt),
         username: l.user?.username || l.entitas || "-",
@@ -48,7 +48,9 @@ export default function RiwayatLogin() {
     fetchHistory();
   }, []);
 
-  const userList = [...new Set(history.map((h) => h.username).filter((u) => u && u !== "-"))];
+  const userList = [
+    ...new Set(history.map((h) => h.username).filter((u) => u && u !== "-")),
+  ];
 
   const filtered = history.filter((h) => {
     const q = search.toLowerCase();
@@ -70,7 +72,14 @@ export default function RiwayatLogin() {
       alert("Tidak ada data untuk diekspor.");
       return;
     }
-    const headers = ["No", "Waktu", "Username", "Nama", "Status", "Keterangan & IP"];
+    const headers = [
+      "No",
+      "Waktu",
+      "Username",
+      "Nama",
+      "Status",
+      "Keterangan & IP",
+    ];
     const rows = filtered.map((h, i) => [
       i + 1,
       h.waktu,
@@ -79,59 +88,96 @@ export default function RiwayatLogin() {
       h.status,
       h.keterangan,
     ]);
-    exportCSV(`riwayat-login-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    exportCSV(
+      `riwayat-login-${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows,
+    );
   };
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>Riwayat Login</h2>
+          <h2>Riwayat Login &amp; Keamanan Akses</h2>
           <p>
-            Log percobaan login ke sistem dari PostgreSQL. Membantu mendeteksi akses mencurigakan. Read-only.
+            Log percobaan autentikasi pengguna untuk memantau aktivitas akses
+            sistem.
           </p>
         </div>
-        <button className="btn" onClick={handleExport} disabled={loading}>
+        <button
+          className="btn btn-primary"
+          onClick={handleExport}
+          disabled={loading}
+        >
           Ekspor CSV
         </button>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
-          <button className="btn btn-sm" style={{ marginLeft: 12 }} onClick={fetchHistory}>
+          <button
+            className="btn btn-sm"
+            style={{ marginLeft: 12 }}
+            onClick={fetchHistory}
+          >
             Coba Lagi
           </button>
         </div>
       )}
 
       <div className="stat-grid">
-        <div className="stat-card">
+        <div className="stat-card accent-slate">
           <div className="label">Total Percobaan Login</div>
-          <div className="value">{history.length}</div>
+          <div className="value">{history.length.toLocaleString("id-ID")}</div>
+          <div className="desc">Seluruh log autentikasi</div>
         </div>
-        <div className="stat-card">
-          <div className="label">Berhasil</div>
+        <div className="stat-card accent-green">
+          <div className="label">Login Berhasil</div>
           <div className="value" style={{ color: "var(--success)" }}>
-            {totalBerhasil}
+            {totalBerhasil.toLocaleString("id-ID")}
           </div>
+          <div className="desc">Sesi terverifikasi</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card accent-rose">
           <div className="label">Gagal / Ditolak</div>
           <div className="value" style={{ color: "var(--danger)" }}>
-            {totalGagal}
+            {totalGagal.toLocaleString("id-ID")}
           </div>
+          <div className="desc">Perlu pengawasan keamanan</div>
         </div>
       </div>
 
       <div className="card">
         <div className="filter-bar">
+          <div className="segmented-group">
+            {[
+              { key: "", label: "Semua Status" },
+              { key: "Berhasil", label: "Berhasil" },
+              { key: "Gagal", label: "Gagal" },
+            ].map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={`segmented-btn ${filterStatus === s.key ? "active" : ""}`}
+                onClick={() => setFilterStatus(s.key)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
           <input
             placeholder="Cari username, nama, IP, keterangan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 240 }}
           />
-          <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)}>
+          <select
+            value={filterUser}
+            onChange={(e) => setFilterUser(e.target.value)}
+          >
             <option value="">Semua Pengguna</option>
             {userList.map((u) => (
               <option key={u} value={u}>
@@ -139,25 +185,20 @@ export default function RiwayatLogin() {
               </option>
             ))}
           </select>
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-            <option value="">Semua Status</option>
-            <option value="Berhasil">Berhasil</option>
-            <option value="Gagal">Gagal</option>
-          </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>{filtered.length} baris</span>
+          <span className="badge badge-gray">{filtered.length} baris</span>
         </div>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
+                <th style={{ width: 52 }}>No</th>
                 <th>Waktu</th>
                 <th>Username</th>
-                <th>Nama</th>
+                <th>Nama Lengkap</th>
                 <th>Status</th>
-                <th>Keterangan & IP</th>
+                <th>Keterangan &amp; Alamat IP</th>
               </tr>
             </thead>
             <tbody>
@@ -170,7 +211,9 @@ export default function RiwayatLogin() {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty-state">Tidak ada riwayat login yang sesuai filter.</div>
+                    <div className="empty-state">
+                      Tidak ada riwayat login yang sesuai filter.
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -181,7 +224,7 @@ export default function RiwayatLogin() {
                     <td>
                       <code>{h.username}</code>
                     </td>
-                    <td>{h.nama}</td>
+                    <td className="cell-title">{h.nama}</td>
                     <td>
                       <span
                         className={`badge ${h.status === "Berhasil" ? "badge-success" : "badge-danger"}`}
@@ -189,7 +232,9 @@ export default function RiwayatLogin() {
                         {h.status}
                       </span>
                     </td>
-                    <td>{h.keterangan}</td>
+                    <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
+                      {h.keterangan}
+                    </td>
                   </tr>
                 ))
               )}

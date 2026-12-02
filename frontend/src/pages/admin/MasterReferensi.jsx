@@ -3,23 +3,32 @@ import { api } from "../../api/client";
 import Modal from "../../components/Modal";
 
 const tabConfig = [
-  { key: "satuan", label: "Satuan", columns: ["Nama", "Keterangan"] },
-  { key: "pabrik", label: "Pabrik", columns: ["Nama", "Alamat"] },
+  { key: "satuan", label: "Satuan", columns: ["Nama Satuan", "Keterangan"] },
+  {
+    key: "pabrik",
+    label: "Pabrik",
+    columns: ["Nama Pabrik", "Alamat / Kontak"],
+  },
   {
     key: "sumberAnggaran",
     label: "Sumber Anggaran",
-    columns: ["Nama", "Tahun"],
+    columns: ["Nama Anggaran", "Tahun"],
   },
-  { key: "ifk", label: "IFK / Kab-Kota", columns: ["Nama IFK", "Kab/Kota"] },
+  {
+    key: "ifk",
+    label: "IFK / Kab-Kota",
+    columns: ["Nama IFK", "Wilayah Kab/Kota"],
+  },
   {
     key: "jenisProgram",
     label: "Jenis Program",
-    columns: ["Nama", "Keterangan"],
+    columns: ["Nama Program", "Keterangan"],
   },
 ];
 
 export default function MasterReferensi() {
   const [activeTab, setActiveTab] = useState("satuan");
+  const [search, setSearch] = useState("");
   const [data, setData] = useState({
     satuan: [],
     pabrik: [],
@@ -30,7 +39,6 @@ export default function MasterReferensi() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Modal state
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState({ nama: "", keterangan: "" });
@@ -48,7 +56,7 @@ export default function MasterReferensi() {
         ifk: [],
         jenisProgram: [],
       };
-      all.forEach((item) => {
+      (Array.isArray(all) ? all : []).forEach((item) => {
         if (grouped[item.tipe]) {
           grouped[item.tipe].push(item);
         }
@@ -66,7 +74,15 @@ export default function MasterReferensi() {
     fetchReferensi();
   }, []);
 
-  const current = data[activeTab] || [];
+  const current = (data[activeTab] || []).filter((item) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return (
+      (item.nama || "").toLowerCase().includes(q) ||
+      (item.keterangan || "").toLowerCase().includes(q)
+    );
+  });
+
   const config = tabConfig.find((t) => t.key === activeTab);
 
   const openTambah = () => {
@@ -118,8 +134,11 @@ export default function MasterReferensi() {
     <>
       <div className="page-header">
         <div>
-          <h2>Master Referensi</h2>
-          <p>Data referensi untuk mengisi pilihan pada form transaksi.</p>
+          <h2>Master Data Referensi</h2>
+          <p>
+            Kelola tabel referensi untuk dropdown satuan, pabrik, sumber
+            anggaran, IFK tujuan, dan program.
+          </p>
         </div>
         <button className="btn btn-primary" onClick={openTambah}>
           + Tambah {config.label}
@@ -127,7 +146,7 @@ export default function MasterReferensi() {
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -140,26 +159,41 @@ export default function MasterReferensi() {
       )}
 
       <div className="card">
-        <div className="tabs">
-          {tabConfig.map((t) => (
-            <button
-              key={t.key}
-              className={activeTab === t.key ? "active" : ""}
-              onClick={() => setActiveTab(t.key)}
-            >
-              {t.label} ({(data[t.key] || []).length})
-            </button>
-          ))}
+        <div className="filter-bar">
+          <div className="segmented-group" style={{ flexWrap: "wrap" }}>
+            {tabConfig.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`segmented-btn ${activeTab === t.key ? "active" : ""}`}
+                onClick={() => {
+                  setActiveTab(t.key);
+                  setSearch("");
+                }}
+              >
+                {t.label} ({(data[t.key] || []).length})
+              </button>
+            ))}
+          </div>
+
+          <input
+            placeholder={`Cari ${config.label.toLowerCase()}...`}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 220 }}
+          />
+          <span className="spacer" />
+          <span className="badge badge-gray">{current.length} entri</span>
         </div>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
+                <th style={{ width: 52 }}>No</th>
                 <th>{config.columns[0]}</th>
                 <th>{config.columns[1]}</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -181,9 +215,11 @@ export default function MasterReferensi() {
                 current.map((item, i) => (
                   <tr key={item.id}>
                     <td>{i + 1}</td>
-                    <td>{item.nama}</td>
-                    <td>{item.keterangan || "-"}</td>
-                    <td>
+                    <td className="cell-title">{item.nama}</td>
+                    <td style={{ color: "var(--gray-600)" }}>
+                      {item.keterangan || "-"}
+                    </td>
+                    <td className="num-col">
                       <button
                         className="btn btn-sm"
                         onClick={() => openEdit(item)}
@@ -217,7 +253,7 @@ export default function MasterReferensi() {
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? "Menyimpan..." : "Simpan"}
+                {saving ? "Menyimpan..." : "Simpan Referensi"}
               </button>
             </>
           }

@@ -32,6 +32,7 @@ export default function MasterObat() {
   const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
   const [filterJenis, setFilterJenis] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -52,12 +53,13 @@ export default function MasterObat() {
         }),
       ]);
 
-      setObat(dataObat);
+      setObat(Array.isArray(dataObat) ? dataObat : []);
 
-      const refSatuan = dataRef
+      const refList = Array.isArray(dataRef) ? dataRef : [];
+      const refSatuan = refList
         .filter((r) => r.tipe === "satuan")
         .map((r) => r.nama);
-      const refProgram = dataRef
+      const refProgram = refList
         .filter((r) => r.tipe === "jenisProgram")
         .map((r) => r.nama);
 
@@ -65,9 +67,7 @@ export default function MasterObat() {
       if (refProgram.length > 0) setOpsiProgram(refProgram);
     } catch (err) {
       console.error("[MasterObat] Gagal memuat data obat:", err);
-      setErrorMsg(
-        err.message || "Gagal memuat data obat. Periksa Console untuk detail.",
-      );
+      setErrorMsg(err.message || "Gagal memuat data obat.");
     } finally {
       setLoading(false);
     }
@@ -81,11 +81,12 @@ export default function MasterObat() {
     const q = search.toLowerCase();
     const matchSearch =
       !q ||
-      o.nama.toLowerCase().includes(q) ||
-      o.kode.toLowerCase().includes(q) ||
+      (o.nama || "").toLowerCase().includes(q) ||
+      (o.kode || "").toLowerCase().includes(q) ||
       (o.zatAktif || "").toLowerCase().includes(q);
     const matchJenis = !filterJenis || o.jenis === filterJenis;
-    return matchSearch && matchJenis;
+    const matchStatus = !filterStatus || o.status === filterStatus;
+    return matchSearch && matchJenis && matchStatus;
   });
 
   const openTambah = () => {
@@ -143,20 +144,27 @@ export default function MasterObat() {
     }
   };
 
+  const aktifCount = obat.filter((o) => o.status === "Aktif").length;
+  const programCount = obat.filter((o) => o.jenis === "Program").length;
+  const bufferCount = obat.filter((o) => o.jenis === "Buffer").length;
+
   return (
     <>
       <div className="page-header">
         <div>
           <h2>Master Data Obat</h2>
-          <p>Kelola daftar obat program dan buffer.</p>
+          <p>
+            Kelola katalog standar obat Program dan obat Buffer untuk seluruh
+            transaksi inventori.
+          </p>
         </div>
         <button className="btn btn-primary" onClick={openTambah}>
-          + Tambah Obat
+          + Tambah Obat Baru
         </button>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -168,25 +176,68 @@ export default function MasterObat() {
         </div>
       )}
 
+      <div className="stat-grid">
+        <div className="stat-card accent-slate">
+          <div className="label">Total Katalog Obat</div>
+          <div className="value">{obat.length}</div>
+          <div className="desc">Item terdaftar di master</div>
+        </div>
+        <div className="stat-card accent-green">
+          <div className="label">Obat Aktif</div>
+          <div className="value" style={{ color: "var(--primary)" }}>
+            {aktifCount}
+          </div>
+          <div className="desc">
+            {obat.length - aktifCount} item dinonaktifkan
+          </div>
+        </div>
+        <div className="stat-card accent-teal">
+          <div className="label">Obat Program</div>
+          <div className="value">{programCount}</div>
+          <div className="desc">Alokasi program kesehatan</div>
+        </div>
+        <div className="stat-card accent-amber">
+          <div className="label">Obat Buffer</div>
+          <div className="value">{bufferCount}</div>
+          <div className="desc">Persediaan penyangga daerah</div>
+        </div>
+      </div>
+
       <div className="card">
         <div className="filter-bar">
+          <div className="segmented-group">
+            {[
+              { key: "", label: "Semua Kategori" },
+              { key: "Program", label: "Program" },
+              { key: "Buffer", label: "Buffer" },
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`segmented-btn ${filterJenis === t.key ? "active" : ""}`}
+                onClick={() => setFilterJenis(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           <input
-            placeholder="Cari kode, nama, zat aktif..."
+            placeholder="Cari kode, nama obat, atau zat aktif..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 240 }}
           />
           <select
-            value={filterJenis}
-            onChange={(e) => setFilterJenis(e.target.value)}
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
           >
-            <option value="">Semua Jenis</option>
-            <option value="Program">Program</option>
-            <option value="Buffer">Buffer</option>
+            <option value="">Semua Status</option>
+            <option value="Aktif">Aktif</option>
+            <option value="Nonaktif">Nonaktif</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} obat
-          </span>
+          <span className="badge badge-gray">{filtered.length} obat</span>
         </div>
 
         <div className="table-wrap">
@@ -197,25 +248,27 @@ export default function MasterObat() {
                 <th>Nama Obat</th>
                 <th>Zat Aktif</th>
                 <th>Satuan</th>
-                <th>Jenis</th>
+                <th>Kategori</th>
                 <th>Program Spesifik</th>
-                <th>Stok Min</th>
+                <th style={{ textAlign: "right" }}>Stok Minimum</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={9}>
-                    <div className="empty-state">Memuat data obat...</div>
+                    <div className="empty-state">
+                      Memuat katalog master obat...
+                    </div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={9}>
                     <div className="empty-state">
-                      Tidak ada obat yang sesuai filter.
+                      Tidak ada item obat yang sesuai filter.
                     </div>
                   </td>
                 </tr>
@@ -225,8 +278,10 @@ export default function MasterObat() {
                     <td>
                       <code>{o.kode}</code>
                     </td>
-                    <td>{o.nama}</td>
-                    <td>{o.zatAktif || "-"}</td>
+                    <td className="cell-title">{o.nama}</td>
+                    <td style={{ color: "var(--gray-600)" }}>
+                      {o.zatAktif || "-"}
+                    </td>
                     <td>{o.satuan}</td>
                     <td>
                       <span
@@ -239,10 +294,12 @@ export default function MasterObat() {
                       {o.jenis === "Program" ? (
                         <strong>{o.program}</strong>
                       ) : (
-                        <span style={{ color: "var(--gray-400)" }}>-</span>
+                        <span style={{ color: "var(--gray-400)" }}>—</span>
                       )}
                     </td>
-                    <td>{(o.stokMin || 0).toLocaleString("id-ID")}</td>
+                    <td className="num-col">
+                      {(o.stokMin || 0).toLocaleString("id-ID")}
+                    </td>
                     <td>
                       <span
                         className={`badge ${o.status === "Aktif" ? "badge-success" : "badge-gray"}`}
@@ -250,7 +307,7 @@ export default function MasterObat() {
                         {o.status}
                       </span>
                     </td>
-                    <td>
+                    <td className="num-col">
                       <button
                         className="btn btn-sm"
                         onClick={() => openEdit(o)}
@@ -268,7 +325,7 @@ export default function MasterObat() {
 
       {showForm && (
         <Modal
-          title={editId ? "Edit Obat" : "Tambah Obat"}
+          title={editId ? "Edit Master Obat" : "Tambah Master Obat Baru"}
           onClose={() => !saving && setShowForm(false)}
           footer={
             <>
@@ -284,7 +341,7 @@ export default function MasterObat() {
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? "Menyimpan..." : "Simpan"}
+                {saving ? "Menyimpan..." : "Simpan Data Obat"}
               </button>
             </>
           }
@@ -295,6 +352,7 @@ export default function MasterObat() {
               <input
                 value={form.kode}
                 onChange={(e) => setForm({ ...form, kode: e.target.value })}
+                placeholder="Contoh: OBT-001"
                 disabled={saving}
               />
             </div>
@@ -303,6 +361,7 @@ export default function MasterObat() {
               <input
                 value={form.nama}
                 onChange={(e) => setForm({ ...form, nama: e.target.value })}
+                placeholder="Contoh: Paracetamol 500 mg"
                 disabled={saving}
               />
             </div>
@@ -311,6 +370,7 @@ export default function MasterObat() {
               <input
                 value={form.zatAktif}
                 onChange={(e) => setForm({ ...form, zatAktif: e.target.value })}
+                placeholder="Contoh: Paracetamol"
                 disabled={saving}
               />
             </div>
@@ -332,7 +392,7 @@ export default function MasterObat() {
               </select>
             </div>
             <div className="form-group">
-              <label>Jenis</label>
+              <label>Kategori Obat</label>
               <select
                 value={form.jenis}
                 onChange={(e) => handleJenisChange(e.target.value)}

@@ -23,7 +23,7 @@ export default function KonfigurasiSistem() {
       const nextConfig = { ...DEFAULT_CONFIG };
       const idsMap = {};
 
-      items.forEach((item) => {
+      (Array.isArray(items) ? items : []).forEach((item) => {
         idsMap[item.nama] = item.id;
         if (item.nama in nextConfig && !Number.isNaN(Number(item.keterangan))) {
           nextConfig[item.nama] = Number(item.keterangan);
@@ -88,86 +88,150 @@ export default function KonfigurasiSistem() {
     <>
       <div className="page-header">
         <div>
-          <h2>Konfigurasi Sistem</h2>
-          <p>Ambang notifikasi kedaluwarsa dan batas minimum stok (tersimpan di PostgreSQL).</p>
+          <h2>Konfigurasi Parameter Sistem</h2>
+          <p>
+            Atur ambang notifikasi kedaluwarsa FEFO dan batas minimum persediaan
+            gudang.
+          </p>
         </div>
-        <button className="btn btn-primary" onClick={handleSave} disabled={loading || saving}>
+        <button
+          className="btn btn-primary"
+          onClick={handleSave}
+          disabled={loading || saving}
+        >
           {saving ? "Menyimpan..." : "Simpan Konfigurasi"}
         </button>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
         </div>
       )}
 
       {saved && (
-        <div
-          style={{
-            background: "#ecfdf3",
-            color: "#067647",
-            padding: 12,
-            borderRadius: 8,
-            marginBottom: 16,
-            fontSize: 13,
-          }}
-        >
-          Konfigurasi berhasil disimpan ke database dan tercatat di Audit Trail.
+        <div className="info-banner success">
+          <strong>✓ Tersimpan:</strong> Parameter konfigurasi berhasil
+          diperbarui ke database dan dicatat di Audit Trail.
         </div>
       )}
 
       {loading ? (
         <div className="card">
-          <div className="empty-state">Memuat konfigurasi sistem...</div>
+          <div className="empty-state">Memuat parameter konfigurasi...</div>
         </div>
       ) : (
         <>
           <div className="card">
-            <h3 style={{ fontSize: 15, marginBottom: 16 }}>Notifikasi Kedaluwarsa</h3>
-            <p style={{ fontSize: 12, color: "var(--gray-600)", marginBottom: 12 }}>
-              Ambang berlaku seragam untuk semua jenis obat.
-            </p>
+            <div className="card-header">
+              <div>
+                <h3>1. Ambang Notifikasi Kedaluwarsa (FEFO)</h3>
+                <p>
+                  Berlaku seragam untuk seluruh kategori obat Program dan Buffer
+                </p>
+              </div>
+            </div>
+
             <div className="form-grid">
               <div className="form-group">
-                <label>Ambang Peringatan Awal (bulan)</label>
+                <label>Ambang Peringatan Awal (bulan) *</label>
                 <input
                   type="number"
                   min={1}
                   value={config.expiryWarning}
-                  onChange={(e) => handleChange("expiryWarning", Number(e.target.value))}
+                  onChange={(e) =>
+                    handleChange("expiryWarning", Number(e.target.value))
+                  }
                   disabled={saving}
                 />
-                <small style={{ color: "var(--gray-600)" }}>Warna kuning di dashboard</small>
+                <small style={{ color: "var(--gray-500)" }}>
+                  Ditandai lencana kuning pada dashboard dan kartu stok
+                </small>
               </div>
               <div className="form-group">
-                <label>Ambang Kritis (bulan)</label>
+                <label>Ambang Kritis (bulan) *</label>
                 <input
                   type="number"
                   min={1}
                   value={config.expiryCritical}
-                  onChange={(e) => handleChange("expiryCritical", Number(e.target.value))}
+                  onChange={(e) =>
+                    handleChange("expiryCritical", Number(e.target.value))
+                  }
                   disabled={saving}
                 />
-                <small style={{ color: "var(--gray-600)" }}>Warna merah, perlu tindakan</small>
+                <small style={{ color: "var(--gray-500)" }}>
+                  Ditandai lencana merah sebagai prioritas distribusi segera
+                </small>
+              </div>
+            </div>
+
+            <div className="meta-grid" style={{ marginTop: 18 }}>
+              <div className="meta-item">
+                <div className="meta-label">Zona Aman (Hijau)</div>
+                <div className="meta-value">
+                  <span className="badge badge-success">
+                    &gt; {config.expiryWarning} bulan
+                  </span>
+                </div>
+              </div>
+              <div className="meta-item">
+                <div className="meta-label">Zona Peringatan (Kuning)</div>
+                <div className="meta-value">
+                  <span className="badge badge-warning">
+                    {config.expiryCritical + 1} – {config.expiryWarning} bulan
+                  </span>
+                </div>
+              </div>
+              <div className="meta-item">
+                <div className="meta-label">Zona Kritis (Merah)</div>
+                <div className="meta-value">
+                  <span className="badge badge-danger">
+                    ≤ {config.expiryCritical} bulan
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
           <div className="card">
-            <h3 style={{ fontSize: 15, marginBottom: 16 }}>Stok</h3>
+            <div className="card-header">
+              <div>
+                <h3>2. Parameter Batas Minimum Persediaan</h3>
+                <p>
+                  Acuan default buffer stok sebelum sistem memicu peringatan
+                  stok menipis
+                </p>
+              </div>
+            </div>
+
             <div className="form-grid">
               <div className="form-group">
-                <label>Batas Minimum Stok Default (bulan pemakaian)</label>
+                <label>Batas Minimum Stok Default (bulan pemakaian) *</label>
                 <input
                   type="number"
                   min={1}
                   value={config.stokMinimumDefault}
-                  onChange={(e) => handleChange("stokMinimumDefault", Number(e.target.value))}
+                  onChange={(e) =>
+                    handleChange("stokMinimumDefault", Number(e.target.value))
+                  }
                   disabled={saving}
                 />
+                <small style={{ color: "var(--gray-500)" }}>
+                  Digunakan apabila item obat belum memiliki stok minimum
+                  spesifik
+                </small>
               </div>
             </div>
+          </div>
+
+          <div className="form-actions">
+            <button
+              className="btn btn-primary"
+              onClick={handleSave}
+              disabled={loading || saving}
+            >
+              {saving ? "Menyimpan..." : "Simpan Konfigurasi"}
+            </button>
           </div>
         </>
       )}
