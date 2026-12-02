@@ -28,13 +28,12 @@ export default function DetailPermintaanOperator() {
       setLoading(true);
       setErrorMsg("");
       try {
-        // Fetch detail permintaan dan semua batch secara paralel
         const [permintaan, semuaBatch] = await Promise.all([
           api.get(`/permintaan/${id}`),
           api.get("/batch"),
         ]);
         setData(permintaan);
-        setBatches(semuaBatch);
+        setBatches(Array.isArray(semuaBatch) ? semuaBatch : []);
       } catch (err) {
         console.error("[DetailPermintaanOperator] Gagal fetch:", err);
         setErrorMsg(err.message || "Gagal memuat data.");
@@ -45,13 +44,14 @@ export default function DetailPermintaanOperator() {
     fetchData();
   }, [id]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data...</div>
+        <div className="empty-state">Memuat detail permintaan...</div>
       </div>
     );
-  if (errorMsg)
+  }
+  if (errorMsg) {
     return (
       <div className="card">
         <div className="info-banner danger">{errorMsg}</div>
@@ -63,15 +63,15 @@ export default function DetailPermintaanOperator() {
         </button>
       </div>
     );
+  }
   if (!data) return <div className="card">Permintaan tidak ditemukan.</div>;
 
-  // Cek ketersediaan stok per item
-  const itemChecks = data.items.map((it) => {
+  const itemChecks = (data.items || []).map((it) => {
     const available = batches
       .filter(
         (b) => b.obatId === it.obatId && b.status !== "expired" && b.stok > 0,
       )
-      .reduce((sum, b) => sum + b.stok, 0);
+      .reduce((sum, b) => sum + Number(b.stok || 0), 0);
 
     return {
       item: it,
@@ -89,86 +89,112 @@ export default function DetailPermintaanOperator() {
         <div>
           <h2>Detail Permintaan — {data.nomorSurat}</h2>
           <p>
-            Dari {data.kabKota} · {data.tanggal}
+            Pengajuan dari <strong>{data.kabKota}</strong> · Tanggal{" "}
+            {String(data.tanggal).slice(0, 10)}
           </p>
         </div>
         <button
           className="btn"
           onClick={() => navigate("/operator/permintaan")}
         >
-          Kembali
+          ← Kembali ke Daftar
         </button>
       </div>
 
       <div className="card">
-        <div className="section-title">Informasi Permintaan</div>
-        <dl className="detail-list">
-          <dt>Nomor Surat</dt>
-          <dd>
-            <code>{data.nomorSurat}</code>
-          </dd>
-          <dt>Kab/Kota Pengirim</dt>
-          <dd>
-            <strong>{data.kabKota}</strong>
-          </dd>
-          <dt>Tanggal</dt>
-          <dd>{data.tanggal}</dd>
-          <dt>Status</dt>
-          <dd>
-            <span
-              className={`badge ${STATUS_CLASS[data.status] || "badge-gray"}`}
+        <div className="card-header">
+          <div>
+            <h3>Metadata Surat Permintaan</h3>
+            <p>Rincian identitas surat permohonan distribusi obat</p>
+          </div>
+          <span
+            className={`badge ${STATUS_CLASS[data.status] || "badge-gray"}`}
+          >
+            {STATUS_LABEL[data.status] || data.status}
+          </span>
+        </div>
+
+        <div className="meta-grid">
+          <div className="meta-item">
+            <div className="meta-label">Nomor Surat</div>
+            <div className="meta-value">
+              <code>{data.nomorSurat}</code>
+            </div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Instansi Kab/Kota</div>
+            <div className="meta-value">{data.kabKota}</div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Tanggal Surat</div>
+            <div className="meta-value">
+              {String(data.tanggal).slice(0, 10)}
+            </div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Total Item Diminta</div>
+            <div className="meta-value">{itemChecks.length} Jenis Obat</div>
+          </div>
+          <div className="meta-item full">
+            <div className="meta-label">Catatan Pemohon</div>
+            <div
+              className="meta-value"
+              style={{ fontWeight: 500, color: "var(--gray-700)" }}
             >
-              {STATUS_LABEL[data.status] || data.status}
-            </span>
-          </dd>
-          <dt>Catatan</dt>
-          <dd>{data.catatan || "-"}</dd>
-        </dl>
+              {data.catatan || "Tidak ada catatan tambahan."}
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="card">
-        <div className="section-title">
-          Item yang Diminta & Ketersediaan Stok
+        <div className="card-header">
+          <div>
+            <h3>Validasi Ketersediaan Stok Gudang</h3>
+            <p>
+              Perbandingan kebutuhan permintaan terhadap stok layak pakai
+              (non-expired)
+            </p>
+          </div>
         </div>
+
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
-                <th>Obat</th>
-                <th style={{ textAlign: "right" }}>Diminta</th>
+                <th style={{ width: 48 }}>No</th>
+                <th>Nama Obat</th>
+                <th>Kategori</th>
+                <th style={{ textAlign: "right" }}>Jumlah Diminta</th>
                 <th style={{ textAlign: "right" }}>Stok Tersedia</th>
-                <th>Status Ketersediaan</th>
+                <th>Status Stok</th>
               </tr>
             </thead>
             <tbody>
               {itemChecks.map(({ item, available, cukup, kurang }, i) => (
                 <tr key={i}>
                   <td>{i + 1}</td>
+                  <td className="cell-title">{item.obat?.nama || "-"}</td>
                   <td>
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                      <strong style={{ fontSize: 12 }}>
-                        {item.obat?.nama || "-"}
-                      </strong>
-                      <span
-                        className="badge badge-gray"
-                        style={{
-                          fontSize: 10,
-                          alignSelf: "flex-start",
-                          marginTop: 2,
-                        }}
-                      >
-                        {item.obat?.jenis === "Program"
-                          ? `Program: ${item.obat.program}`
-                          : "Buffer"}
-                      </span>
-                    </div>
+                    <span
+                      className={`badge ${item.obat?.jenis === "Program" ? "badge-info" : "badge-warning"}`}
+                    >
+                      {item.obat?.jenis === "Program"
+                        ? `Program: ${item.obat.program}`
+                        : "Buffer"}
+                    </span>
                   </td>
-                  <td style={{ textAlign: "right" }}>
-                    {fmt(item.jumlahDiminta)} {item.obat?.satuan}
+                  <td className="num-col">
+                    <strong>{fmt(item.jumlahDiminta)}</strong>{" "}
+                    <span style={{ fontSize: 11.5, color: "var(--gray-500)" }}>
+                      {item.obat?.satuan}
+                    </span>
                   </td>
-                  <td style={{ textAlign: "right" }}>
-                    {fmt(available)} {item.obat?.satuan}
+                  <td className="num-col">
+                    {fmt(available)}{" "}
+                    <span style={{ fontSize: 11.5, color: "var(--gray-500)" }}>
+                      {item.obat?.satuan}
+                    </span>
                   </td>
                   <td>
                     {cukup ? (
@@ -186,22 +212,29 @@ export default function DetailPermintaanOperator() {
         </div>
 
         {!semuaCukup && data.status === "pending" && (
-          <div className="info-banner warning" style={{ marginTop: 12 }}>
-            <strong>Perhatian:</strong> Ada item yang stoknya belum mencukupi.
-            SBBK tidak dapat dibuat sampai semua item tersedia. Tunggu
-            pengiriman dari Kemenkes atau koordinasikan dengan Kab/Kota.
+          <div
+            className="info-banner warning"
+            style={{ marginTop: 16, marginBottom: 0 }}
+          >
+            <strong>Stok Belum Mencukupi:</strong> Terdapat item obat yang
+            jumlah permintaannya melebihi stok layak pakai saat ini. Penerbitan
+            SBBK ditahan hingga stok terpenuhi atau dikoordinasikan dengan
+            Kab/Kota.
           </div>
         )}
         {semuaCukup && data.status === "pending" && (
-          <div className="info-banner success" style={{ marginTop: 12 }}>
-            <strong>Siap dibuatkan SBBK.</strong> Semua item tersedia. Klik
-            "Buat SBBK" untuk melanjutkan. Sistem akan otomatis mengalokasikan
-            batch berdasarkan FEFO.
+          <div
+            className="info-banner success"
+            style={{ marginTop: 16, marginBottom: 0 }}
+          >
+            <strong>Siap Diterbitkan SBBK:</strong> Seluruh item tersedia di
+            gudang. Klik <strong>Buat SBBK</strong> untuk mengalokasikan batch
+            secara otomatis menggunakan metode FEFO.
           </div>
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+      <div className="form-actions">
         <button
           className="btn"
           onClick={() => navigate("/operator/permintaan")}
@@ -216,7 +249,7 @@ export default function DetailPermintaanOperator() {
             }
             disabled={!semuaCukup}
           >
-            Buat SBBK
+            Buat SBBK →
           </button>
         )}
         {data.status === "diproses" && (
@@ -226,7 +259,7 @@ export default function DetailPermintaanOperator() {
               navigate(`/operator/sbbk/baru?permintaan=${data.id}`)
             }
           >
-            Lanjutkan SBBK Draft
+            Lanjutkan SBBK Draft →
           </button>
         )}
       </div>

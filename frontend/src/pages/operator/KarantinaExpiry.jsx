@@ -7,7 +7,7 @@ const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString("id-ID")}`;
 
 const getExpiryInfo = (expiryDate) => {
   const d = Math.ceil((new Date(expiryDate) - new Date()) / 86400000);
-  if (d < 0)
+  if (d < 0) {
     return {
       status: "expired",
       days: d,
@@ -15,7 +15,8 @@ const getExpiryInfo = (expiryDate) => {
       color: "danger",
       badgeClass: "badge-danger",
     };
-  if (d <= 180)
+  }
+  if (d <= 180) {
     return {
       status: "normal",
       days: d,
@@ -23,7 +24,8 @@ const getExpiryInfo = (expiryDate) => {
       color: "danger",
       badgeClass: "badge-danger",
     };
-  if (d <= 240)
+  }
+  if (d <= 240) {
     return {
       status: "normal",
       days: d,
@@ -31,6 +33,7 @@ const getExpiryInfo = (expiryDate) => {
       color: "warning",
       badgeClass: "badge-warning",
     };
+  }
   return {
     status: "normal",
     days: d,
@@ -53,10 +56,10 @@ export default function KarantinaExpiry() {
     const fetchData = async () => {
       try {
         const res = await api.get("/batch");
-        setData(res);
+        setData(Array.isArray(res) ? res : []);
       } catch (err) {
         console.error("[KarantinaExpiry] Gagal fetch:", err);
-        setErrorMsg("Gagal memuat data.");
+        setErrorMsg("Gagal memuat data peringatan kedaluwarsa.");
       } finally {
         setLoading(false);
       }
@@ -64,8 +67,8 @@ export default function KarantinaExpiry() {
     fetchData();
   }, []);
 
-  // Klasifikasi berdasarkan expiry
   const semuaBatch = data.filter((b) => {
+    if (b.status === "dimusnahkan" || Number(b.stok || 0) <= 0) return false;
     if (!filterJenis) return true;
     return b.obat?.jenis === filterJenis;
   });
@@ -82,31 +85,40 @@ export default function KarantinaExpiry() {
 
   let activeData = filterTab === "warning" ? peringatan : expired;
 
-  // Filter Pencarian
   activeData = activeData.filter((b) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
-      b.obat?.nama.toLowerCase().includes(q) ||
-      b.noBatch.toLowerCase().includes(q)
+      (b.obat?.nama || "").toLowerCase().includes(q) ||
+      (b.noBatch || "").toLowerCase().includes(q)
     );
   });
 
-  if (loading)
+  const nilaiPeringatan = peringatan.reduce(
+    (s, b) => s + Number(b.stok || 0) * Number(b.hargaSatuan || 0),
+    0,
+  );
+  const nilaiExpired = expired.reduce(
+    (s, b) => s + Number(b.stok || 0) * Number(b.hargaSatuan || 0),
+    0,
+  );
+
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data...</div>
+        <div className="empty-state">Memuat pemantauan kedaluwarsa...</div>
       </div>
     );
+  }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>Peringatan Kedaluwarsa</h2>
+          <h2>Peringatan Kedaluwarsa &amp; Karantina</h2>
           <p>
-            Batch yang mendekati kedaluwarsa (merah/kuning) dan batch yang sudah
-            kedaluwarsa.
+            Pemantauan batch mendekati masa kedaluwarsa (≤ 8 bulan) untuk
+            prioritas FEFO dan karantina obat kedaluwarsa.
           </p>
         </div>
       </div>
@@ -114,69 +126,90 @@ export default function KarantinaExpiry() {
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="stat-grid">
-        <div className="stat-card">
+        <div className="stat-card accent-amber">
           <div className="label">Mendekati Kedaluwarsa</div>
           <div className="value" style={{ color: "var(--warning)" }}>
-            {peringatan.length}
+            {peringatan.length}{" "}
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "var(--gray-500)",
+              }}
+            >
+              Batch
+            </span>
           </div>
-          <div className="desc">prioritaskan distribusi</div>
+          <div className="desc">
+            Valuasi berisiko: {rupiah(nilaiPeringatan)}
+          </div>
         </div>
-        <div className="stat-card">
-          <div className="label">Kedaluwarsa</div>
+        <div className="stat-card accent-rose">
+          <div className="label">Sudah Kedaluwarsa</div>
           <div className="value" style={{ color: "var(--danger)" }}>
-            {expired.length}
+            {expired.length}{" "}
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "var(--gray-500)",
+              }}
+            >
+              Batch
+            </span>
           </div>
-          <div className="desc">perlu pemusnahan</div>
+          <div className="desc">Valuasi karantina: {rupiah(nilaiExpired)}</div>
         </div>
       </div>
 
       <div className="card">
         <div className="filter-bar">
+          <div className="segmented-group">
+            <button
+              type="button"
+              className={`segmented-btn ${filterTab === "warning" ? "active" : ""}`}
+              onClick={() => setFilterTab("warning")}
+            >
+              Mendekati Kedaluwarsa ({peringatan.length})
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${filterTab === "expired" ? "active" : ""}`}
+              onClick={() => setFilterTab("expired")}
+            >
+              Sudah Kedaluwarsa ({expired.length})
+            </button>
+          </div>
+
           <input
-            placeholder="Cari nama obat atau batch..."
+            placeholder="Cari nama obat atau nomor batch..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 230 }}
           />
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
           >
-            <option value="">Semua Jenis</option>
+            <option value="">Semua Kategori</option>
             <option value="Program">Program</option>
             <option value="Buffer">Buffer</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {activeData.length} batch
-          </span>
+          <span className="badge badge-gray">{activeData.length} batch</span>
         </div>
 
-        <div className="tabs" style={{ marginTop: 8 }}>
-          <button
-            className={filterTab === "warning" ? "active" : ""}
-            onClick={() => setFilterTab("warning")}
-          >
-            Mendekati Kedaluwarsa ({peringatan.length})
-          </button>
-          <button
-            className={filterTab === "expired" ? "active" : ""}
-            onClick={() => setFilterTab("expired")}
-          >
-            Kedaluwarsa ({expired.length})
-          </button>
-        </div>
-
-        <div className="table-wrap" style={{ marginTop: 16 }}>
+        <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Obat</th>
-                <th>Batch</th>
-                <th>Expiry</th>
-                <th>Sisa Hari</th>
-                <th style={{ textAlign: "right" }}>Stok</th>
-                <th style={{ textAlign: "right" }}>Nilai</th>
-                <th style={{ textAlign: "center" }}>Aksi</th>
+                <th>Obat &amp; Kategori</th>
+                <th>No. Batch</th>
+                <th>Tanggal Expiry</th>
+                <th>Sisa Waktu</th>
+                <th style={{ textAlign: "right" }}>Stok Fisik</th>
+                <th style={{ textAlign: "right" }}>Nilai Aset</th>
+                <th style={{ textAlign: "right" }}>Tindakan</th>
               </tr>
             </thead>
             <tbody>
@@ -184,7 +217,7 @@ export default function KarantinaExpiry() {
                 <tr>
                   <td colSpan={7}>
                     <div className="empty-state">
-                      Tidak ada data pada kategori ini.
+                      Tidak ada batch pada kategori ini.
                     </div>
                   </td>
                 </tr>
@@ -192,15 +225,11 @@ export default function KarantinaExpiry() {
                 activeData.map((b) => (
                   <tr key={b.id}>
                     <td>
-                      <div style={{ display: "flex", flexDirection: "column" }}>
-                        <strong style={{ fontSize: 12 }}>{b.obat?.nama}</strong>
+                      <div className="cell-title">{b.obat?.nama}</div>
+                      <div className="cell-sub">
                         <span
                           className={`badge ${b.obat?.jenis === "Program" ? "badge-info" : "badge-warning"}`}
-                          style={{
-                            fontSize: 9,
-                            alignSelf: "flex-start",
-                            marginTop: 2,
-                          }}
+                          style={{ fontSize: 10 }}
                         >
                           {b.obat?.jenis === "Program"
                             ? `Program: ${b.obat.program}`
@@ -211,26 +240,27 @@ export default function KarantinaExpiry() {
                     <td>
                       <code>{b.noBatch}</code>
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{b.expiry}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(b.expiry).slice(0, 10)}
+                    </td>
                     <td>
                       <span className={`badge ${b.exp.badgeClass}`}>
                         {b.exp.label}
                       </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
-                      {fmt(b.stok)} {b.obat?.satuan}
+                    <td className="num-col">
+                      <strong>{fmt(b.stok)}</strong>{" "}
+                      <span
+                        style={{ fontSize: 11.5, color: "var(--gray-500)" }}
+                      >
+                        {b.obat?.satuan}
+                      </span>
                     </td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td className="num-col">
                       {rupiah(b.stok * b.hargaSatuan)}
                     </td>
-                    <td style={{ textAlign: "center" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 4,
-                          justifyContent: "center",
-                        }}
-                      >
+                    <td className="num-col">
+                      <div style={{ display: "inline-flex", gap: 6 }}>
                         {b.exp.status === "expired" ? (
                           <button
                             className="btn btn-sm btn-danger"

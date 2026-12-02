@@ -25,12 +25,11 @@ export default function DetailPenerimaan() {
   const [errorMsg, setErrorMsg] = useState("");
   const [resolving, setResolving] = useState(false);
 
-  // State untuk Modal Resolusi
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [resolusiForm, setResolusiForm] = useState({
     tindakan: "",
     catatan: "",
-    items: [], // Array of { id, jumlahFinalMasuk }
+    items: [],
   });
 
   const fetchData = async () => {
@@ -50,33 +49,32 @@ export default function DetailPenerimaan() {
     fetchData();
   }, [id]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data...</div>
+        <div className="empty-state">Memuat detail penerimaan...</div>
       </div>
     );
-  if (errorMsg)
+  }
+  if (errorMsg) {
     return (
       <div className="card">
         <div className="info-banner danger">{errorMsg}</div>
       </div>
     );
+  }
   if (!data) return <div className="card">Data tidak ditemukan.</div>;
 
-  // Deteksi apakah ada yang lebih atau kurang
   const adaLebih = data.items?.some((i) => i.jumlahDiterima > i.jumlahDokumen);
   const adaKurang = data.items?.some((i) => i.jumlahDiterima < i.jumlahDokumen);
 
-  // Fungsi membuka modal
   const handleOpenResolve = () => {
-    // Siapkan form default berdasarkan kondisi
     const initialTindakan = adaLebih ? "legalkan" : "sisa_menyusul";
     const initialItems = data.items.map((i) => ({
       id: i.id,
       jumlahDokumen: i.jumlahDokumen,
       jumlahDiterima: i.jumlahDiterima,
-      jumlahFinalMasuk: i.jumlahDiterima, // Default masuk semua yang diterima
+      jumlahFinalMasuk: i.jumlahDiterima,
     }));
 
     setResolusiForm({
@@ -87,14 +85,11 @@ export default function DetailPenerimaan() {
     setShowResolveModal(true);
   };
 
-  // Fungsi saat opsi radio berubah
   const handleTindakanChange = (e) => {
     const val = e.target.value;
     let newItems = [...resolusiForm.items];
 
-    // Logika penyesuaian stok otomatis berdasarkan tindakan
     if (val === "retur") {
-      // Jika retur, stok yang masuk hanya sebatas dokumen (kelebihan dikembalikan)
       newItems = newItems.map((i) => ({
         ...i,
         jumlahFinalMasuk: i.jumlahDokumen,
@@ -104,7 +99,6 @@ export default function DetailPenerimaan() {
       val === "sisa_menyusul" ||
       val === "tutup"
     ) {
-      // Jika legalkan/sisa/tutup, stok masuk sebanyak yang diterima fisik
       newItems = newItems.map((i) => ({
         ...i,
         jumlahFinalMasuk: i.jumlahDiterima,
@@ -114,14 +108,12 @@ export default function DetailPenerimaan() {
     setResolusiForm({ ...resolusiForm, tindakan: val, items: newItems });
   };
 
-  // Submit resolusi ke backend
   const handleSubmitResolve = async () => {
     if (!resolusiForm.tindakan) {
       alert("Pilih tindakan resolusi terlebih dahulu.");
       return;
     }
 
-    // Validasi catatan wajib jika legalkan/retur
     if (
       (resolusiForm.tindakan === "legalkan" ||
         resolusiForm.tindakan === "retur") &&
@@ -142,7 +134,7 @@ export default function DetailPenerimaan() {
       const res = await api.post(`/penerimaan/${id}/resolve`, payload);
       alert(res.message);
       setShowResolveModal(false);
-      fetchData(); // Refresh data
+      fetchData();
     } catch (err) {
       console.error("[DetailPenerimaan] Gagal resolve:", err);
       alert(`Gagal menyelesaikan: ${err.message}`);
@@ -155,73 +147,110 @@ export default function DetailPenerimaan() {
     <>
       <div className="page-header">
         <div>
-          <h2>Detail Penerimaan</h2>
-          <p>{data.noSPB}</p>
+          <h2>Detail Penerimaan — {data.noSPB}</h2>
+          <p>
+            Pengirim: <strong>{data.asal}</strong> · Tanggal{" "}
+            {String(data.tanggal).slice(0, 10)}
+          </p>
         </div>
         <button
           className="btn"
           onClick={() => navigate("/operator/penerimaan")}
         >
-          Kembali
+          ← Kembali ke Daftar
         </button>
       </div>
 
       <div className="card">
-        <div className="section-title">Informasi Dokumen</div>
-        <dl className="detail-list">
-          <dt>No SPB</dt>
-          <dd>
-            <code>{data.noSPB}</code>
-          </dd>
-          <dt>No SBBK</dt>
-          <dd>
-            <code>{data.noSBBK}</code>
-          </dd>
-          <dt>Tanggal</dt>
-          <dd>{data.tanggal}</dd>
-          <dt>Asal</dt>
-          <dd>{data.asal}</dd>
-          <dt>Status</dt>
-          <dd>
-            <span
-              className={`badge ${STATUS_CLASS[data.status] || "badge-gray"}`}
-            >
-              {STATUS_LABEL[data.status] || data.status}
-            </span>
-          </dd>
-          <dt>Petugas Penerima</dt>
-          <dd>{data.petugas?.nama || "-"}</dd>
+        <div className="card-header">
+          <div>
+            <h3>Metadata Dokumen Penerimaan</h3>
+            <p>
+              Informasi surat pengantar, asal pengiriman, dan status verifikasi
+              stok
+            </p>
+          </div>
+          <span
+            className={`badge ${STATUS_CLASS[data.status] || "badge-gray"}`}
+          >
+            {STATUS_LABEL[data.status] || data.status}
+          </span>
+        </div>
+
+        <div className="meta-grid">
+          <div className="meta-item">
+            <div className="meta-label">No. SPB</div>
+            <div className="meta-value">
+              <code>{data.noSPB}</code>
+            </div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">No. SBBK Pengirim</div>
+            <div className="meta-value">
+              <code>{data.noSBBK || "-"}</code>
+            </div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Tanggal Diterima</div>
+            <div className="meta-value">
+              {String(data.tanggal).slice(0, 10)}
+            </div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Instansi Asal</div>
+            <div className="meta-value">{data.asal}</div>
+          </div>
+          <div className="meta-item">
+            <div className="meta-label">Petugas Penerima</div>
+            <div className="meta-value">{data.petugas?.nama || "-"}</div>
+          </div>
           {data.tindakanResolusi && (
             <>
-              <dt>Tindakan Resolusi</dt>
-              <dd>
-                <strong>{data.tindakanResolusi}</strong>
-              </dd>
-              <dt>Catatan Resolusi</dt>
-              <dd>{data.catatanResolusi || "-"}</dd>
+              <div className="meta-item">
+                <div className="meta-label">Tindakan Resolusi</div>
+                <div
+                  className="meta-value"
+                  style={{ textTransform: "capitalize" }}
+                >
+                  {data.tindakanResolusi.replace("_", " ")}
+                </div>
+              </div>
+              <div className="meta-item full">
+                <div className="meta-label">
+                  Catatan / Nomor Dokumen Resolusi
+                </div>
+                <div className="meta-value">{data.catatanResolusi || "-"}</div>
+              </div>
             </>
           )}
-        </dl>
+        </div>
       </div>
 
       {data.status !== "selesai" && (
         <div className="info-banner warning">
-          <strong>Perhatian:</strong> Penerimaan ini memiliki ketidaksesuaian.
-          Stok belum dimasukkan ke sistem. Klik tombol{" "}
-          <strong>Proses Resolusi</strong> di bawah untuk memilih tindakan
-          (Legalkan, Retur, atau Sisa Menyusul).
+          <strong>Menunggu Tindakan Resolusi:</strong> Dokumen penerimaan ini
+          memiliki selisih antara kuantitas surat dengan fisik diterima sehingga
+          stok belum ditambahkan ke batch gudang. Klik{" "}
+          <strong>Proses Resolusi</strong> untuk menyelesaikan pencatatan.
         </div>
       )}
 
       <div className="card">
-        <div className="section-title">Item Penerimaan</div>
+        <div className="card-header">
+          <div>
+            <h3>Rincian Item Penerimaan</h3>
+            <p>
+              Perbandingan kuantitas dokumen terhadap jumlah fisik yang diterima
+            </p>
+          </div>
+        </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>No</th>
-                <th>Obat</th>
-                <th>No Batch</th>
+                <th style={{ width: 48 }}>No</th>
+                <th>Nama Obat</th>
+                <th>No. Batch</th>
                 <th>Expiry</th>
                 <th style={{ textAlign: "right" }}>Jml Dokumen</th>
                 <th style={{ textAlign: "right" }}>Jml Diterima</th>
@@ -234,20 +263,26 @@ export default function DetailPenerimaan() {
                 return (
                   <tr key={i}>
                     <td>{i + 1}</td>
-                    <td>{it.obat?.nama || "-"}</td>
+                    <td className="cell-title">{it.obat?.nama || "-"}</td>
                     <td>
                       <code>{it.noBatch}</code>
                     </td>
-                    <td>{it.expiry}</td>
-                    <td style={{ textAlign: "right" }}>
-                      {fmt(it.jumlahDokumen)}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(it.expiry).slice(0, 10)}
                     </td>
-                    <td style={{ textAlign: "right", fontWeight: "bold" }}>
+                    <td className="num-col">{fmt(it.jumlahDokumen)}</td>
+                    <td className="num-col" style={{ fontWeight: 700 }}>
                       {fmt(it.jumlahDiterima)}
                     </td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="num-col">
                       <span
-                        className={`badge ${selisih === 0 ? "badge-success" : selisih > 0 ? "badge-info" : "badge-warning"}`}
+                        className={`badge ${
+                          selisih === 0
+                            ? "badge-success"
+                            : selisih > 0
+                              ? "badge-info"
+                              : "badge-warning"
+                        }`}
                       >
                         {selisih > 0 ? `+${selisih}` : selisih}
                       </span>
@@ -260,7 +295,7 @@ export default function DetailPenerimaan() {
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
+      <div className="form-actions">
         <button
           className="btn"
           onClick={() => navigate("/operator/penerimaan")}
@@ -282,7 +317,7 @@ export default function DetailPenerimaan() {
         >
           <div
             className="modal-box"
-            style={{ maxWidth: 600 }}
+            style={{ maxWidth: 620 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
@@ -296,87 +331,105 @@ export default function DetailPenerimaan() {
             </div>
             <div className="modal-body">
               {adaLebih && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="section-title" style={{ fontSize: 14 }}>
-                    Tindakan untuk Obat yang LEBIH
+                <div style={{ marginBottom: 18 }}>
+                  <div className="section-title">
+                    Tindakan untuk Penerimaan Berlebih
                   </div>
-                  <div className="form-group">
-                    <label
-                      style={{ display: "flex", gap: 8, alignItems: "center" }}
-                    >
-                      <input
-                        type="radio"
-                        name="tindakan"
-                        value="legalkan"
-                        checked={resolusiForm.tindakan === "legalkan"}
-                        onChange={handleTindakanChange}
-                      />
-                      Legalkan dengan SBBK Baru (Stok masuk sebanyak fisik
-                      diterima)
-                    </label>
-                    <label
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "center",
-                        marginTop: 8,
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name="tindakan"
-                        value="retur"
-                        checked={resolusiForm.tindakan === "retur"}
-                        onChange={handleTindakanChange}
-                      />
-                      Retur ke Kemenkes (Stok masuk hanya sebatas dokumen)
-                    </label>
-                  </div>
+                  <label
+                    className={`radio-option-card ${resolusiForm.tindakan === "legalkan" ? "selected" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="tindakan"
+                      value="legalkan"
+                      checked={resolusiForm.tindakan === "legalkan"}
+                      onChange={handleTindakanChange}
+                    />
+                    <div>
+                      <div className="cell-title">
+                        Legalkan dengan SBBK Baru
+                      </div>
+                      <div className="cell-sub">
+                        Stok masuk ke gudang sesuai total fisik yang diterima.
+                      </div>
+                    </div>
+                  </label>
+                  <label
+                    className={`radio-option-card ${resolusiForm.tindakan === "retur" ? "selected" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="tindakan"
+                      value="retur"
+                      checked={resolusiForm.tindakan === "retur"}
+                      onChange={handleTindakanChange}
+                    />
+                    <div>
+                      <div className="cell-title">
+                        Retur Kelebihan ke Kemenkes
+                      </div>
+                      <div className="cell-sub">
+                        Stok masuk hanya sebatas kuantitas dokumen SPB/SBBK.
+                      </div>
+                    </div>
+                  </label>
                 </div>
               )}
 
               {adaKurang && !adaLebih && (
-                <div style={{ marginBottom: 16 }}>
-                  <div className="section-title" style={{ fontSize: 14 }}>
-                    Tindakan untuk Obat yang KURANG
+                <div style={{ marginBottom: 18 }}>
+                  <div className="section-title">
+                    Tindakan untuk Penerimaan Kurang (Parsial)
                   </div>
-                  <div className="form-group">
-                    <label
-                      style={{ display: "flex", gap: 8, alignItems: "center" }}
-                    >
-                      <input
-                        type="radio"
-                        name="tindakan"
-                        value="sisa_menyusul"
-                        checked={resolusiForm.tindakan === "sisa_menyusul"}
-                        onChange={handleTindakanChange}
-                      />
-                      Sisa akan dikirim menyusul (Stok masuk sebanyak fisik
-                      diterima)
-                    </label>
-                    <label
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "center",
-                        marginTop: 8,
-                      }}
-                    >
-                      <input
-                        type="radio"
-                        name="tindakan"
-                        value="tutup"
-                        checked={resolusiForm.tindakan === "tutup"}
-                        onChange={handleTindakanChange}
-                      />
-                      Tutup Penerimaan / Selesai (Kekurangan tidak dikirim lagi)
-                    </label>
-                  </div>
+                  <label
+                    className={`radio-option-card ${
+                      resolusiForm.tindakan === "sisa_menyusul"
+                        ? "selected"
+                        : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="tindakan"
+                      value="sisa_menyusul"
+                      checked={resolusiForm.tindakan === "sisa_menyusul"}
+                      onChange={handleTindakanChange}
+                    />
+                    <div>
+                      <div className="cell-title">
+                        Sisa Akan Dikirim Menyusul
+                      </div>
+                      <div className="cell-sub">
+                        Catat stok fisik yang diterima saat ini sambil menunggu
+                        susulan.
+                      </div>
+                    </div>
+                  </label>
+                  <label
+                    className={`radio-option-card ${resolusiForm.tindakan === "tutup" ? "selected" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="tindakan"
+                      value="tutup"
+                      checked={resolusiForm.tindakan === "tutup"}
+                      onChange={handleTindakanChange}
+                    />
+                    <div>
+                      <div className="cell-title">
+                        Tutup Penerimaan / Selesai
+                      </div>
+                      <div className="cell-sub">
+                        Kekurangan tidak akan dikirim lagi dan dokumen
+                        difinalisasi.
+                      </div>
+                    </div>
+                  </label>
                 </div>
               )}
 
-              <div className="form-group">
-                <label>Catatan / Nomor Dokumen *</label>
+              <div className="form-group" style={{ marginBottom: 16 }}>
+                <label>Catatan / Nomor Dokumen Pendukung *</label>
                 <input
                   value={resolusiForm.catatan}
                   onChange={(e) =>
@@ -388,22 +441,25 @@ export default function DetailPenerimaan() {
                   placeholder={
                     adaLebih
                       ? "Masukkan No. SBBK Baru atau No. Berita Acara Retur"
-                      : "Catatan tambahan (opsional)"
+                      : "Catatan penyelesaian penerimaan"
                   }
                   disabled={resolving}
                 />
               </div>
 
-              <div className="info-banner info" style={{ fontSize: 12 }}>
-                <strong>Preview Stok yang akan masuk:</strong>
-                <ul style={{ paddingLeft: 16, marginTop: 4 }}>
+              <div
+                className="info-banner info"
+                style={{ fontSize: 12.5, marginBottom: 0 }}
+              >
+                <strong>Pratinjau Penambahan Stok Gudang:</strong>
+                <ul style={{ paddingLeft: 18, marginTop: 6, lineHeight: 1.6 }}>
                   {resolusiForm.items.map((it, idx) => {
                     const original = data.items.find((d) => d.id === it.id);
                     return (
                       <li key={idx}>
                         {original?.obat?.nama}:{" "}
-                        <strong>{it.jumlahFinalMasuk} unit</strong> (Diterima
-                        fisik: {original?.jumlahDiterima})
+                        <strong>{fmt(it.jumlahFinalMasuk)} unit</strong>{" "}
+                        (Diterima fisik: {fmt(original?.jumlahDiterima)})
                       </li>
                     );
                   })}

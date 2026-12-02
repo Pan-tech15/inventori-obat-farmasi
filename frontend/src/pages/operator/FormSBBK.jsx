@@ -7,7 +7,7 @@ const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
 export default function FormSBBK() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { id } = useParams(); // id draft jika mode edit
+  const { id } = useParams();
 
   const permintaanIdFromUrl = searchParams.get("permintaan");
   const isEdit = Boolean(id);
@@ -19,25 +19,22 @@ export default function FormSBBK() {
   const [terbitLoading, setTerbitLoading] = useState(false);
 
   const [permintaan, setPermintaan] = useState(null);
-  const [daftarPermintaan, setDaftarPermintaan] = useState([]); // Untuk dropdown
+  const [daftarPermintaan, setDaftarPermintaan] = useState([]);
   const [batches, setBatches] = useState([]);
   const [tanggal, setTanggal] = useState(
     new Date().toLocaleDateString("en-CA"),
   );
   const [allocations, setAllocations] = useState([]);
 
-  // Fetch data awal
   useEffect(() => {
     const init = async () => {
       setLoading(true);
       setErrorMsg("");
       try {
-        // 1. Ambil semua batch (selalu dibutuhkan)
         const semuaBatch = await api.get("/batch");
-        setBatches(semuaBatch);
+        setBatches(Array.isArray(semuaBatch) ? semuaBatch : []);
 
         if (isEdit) {
-          // Mode Edit Draft: Fetch SBBK draft
           const sbbk = await api.get(`/sbbk/${id}`);
           setPermintaan(sbbk.permintaan);
           setTanggal(sbbk.tanggal);
@@ -54,16 +51,13 @@ export default function FormSBBK() {
           }));
           setAllocations(alokasiExisting);
         } else if (permintaanIdFromUrl) {
-          // Mode Baru (dari URL): Fetch permintaan tertentu
           const prm = await api.get(`/permintaan/${permintaanIdFromUrl}`);
           setPermintaan(prm);
           generateAutoAllocate(prm.items, semuaBatch);
         } else {
-          // Mode Baru (menu utama): Fetch semua permintaan untuk dropdown
           const list = await api.get("/permintaan");
-          // Tampilkan yang pending, diproses, dan selesai (untuk revisi)
           setDaftarPermintaan(
-            list.filter((p) =>
+            (Array.isArray(list) ? list : []).filter((p) =>
               ["pending", "diproses", "selesai"].includes(p.status),
             ),
           );
@@ -78,12 +72,10 @@ export default function FormSBBK() {
     init();
   }, [id, isEdit, permintaanIdFromUrl]);
 
-  // Logika Auto-Allocate FEFO
   const generateAutoAllocate = (prmItems, allBatches) => {
     const result = [];
     prmItems.forEach((item) => {
       let sisa = item.jumlahDiminta;
-      // Ambil batch yang sesuai obat, belum expired, stok > 0, urutkan FEFO (expiry terdekat)
       const batchesObat = allBatches
         .filter(
           (b) =>
@@ -110,7 +102,6 @@ export default function FormSBBK() {
     setAllocations(result);
   };
 
-  // Handler saat memilih permintaan dari dropdown
   const handlePilihPermintaan = (e) => {
     const selectedId = e.target.value;
     if (!selectedId) {
@@ -127,7 +118,7 @@ export default function FormSBBK() {
         `PERHATIAN REVISI:\n\nPermintaan ${selected.nomorSurat} sudah berstatus SELESAI (SBBK sebelumnya telah terbit).\n\nApakah Anda yakin ingin membuat SBBK Baru (Revisi) untuk permintaan ini? Pastikan Anda sudah mengoreksi stok yang salah melalui menu Penyesuaian Stok.`,
       );
       if (!confirmRevisi) {
-        e.target.value = ""; // Reset dropdown
+        e.target.value = "";
         return;
       }
     }
@@ -136,7 +127,6 @@ export default function FormSBBK() {
     generateAutoAllocate(selected.items, batches);
   };
 
-  // Validasi: Total alokasi per obat harus sama dengan jumlah diminta
   const getValidation = () => {
     if (!permintaan) return { valid: false, msg: "Permintaan belum dipilih" };
 
@@ -148,7 +138,9 @@ export default function FormSBBK() {
       if (totalAlokasi !== prmItem.jumlahDiminta) {
         return {
           valid: false,
-          msg: `Alokasi obat "${prmItem.obat.nama}" tidak sesuai. Diminta ${prmItem.jumlahDiminta}, dialokasikan ${totalAlokasi}.`,
+          msg: `Alokasi obat "${prmItem.obat.nama}" belum sesuai: diminta ${fmt(
+            prmItem.jumlahDiminta,
+          )}, dialokasikan ${fmt(totalAlokasi)}.`,
         };
       }
     }
@@ -157,7 +149,6 @@ export default function FormSBBK() {
 
   const validation = getValidation();
 
-  // Update jumlah pada baris alokasi
   const updateAlokasi = (index, value) => {
     const newAllocations = [...allocations];
     newAllocations[index].jumlah = Number(value);
@@ -211,17 +202,13 @@ export default function FormSBBK() {
       };
 
       let targetId = id;
-
-      // Jika belum pernah disimpan sebagai draft, simpan dulu
       if (!isEdit) {
         const draftRes = await api.post("/sbbk", payload);
         targetId = draftRes.data.id;
       } else {
-        // Jika sedang edit draft, pastikan perubahan terakhir tersimpan
         await api.put(`/sbbk/${id}`, payload);
       }
 
-      // Eksekusi terbitkan
       await api.post(`/sbbk/${targetId}/terbit`);
 
       alert("SBBK berhasil diterbitkan! Stok telah dipotong.");
@@ -235,50 +222,57 @@ export default function FormSBBK() {
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data...</div>
+        <div className="empty-state">
+          Memuat data permintaan &amp; batch FEFO...
+        </div>
       </div>
     );
+  }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>{isEdit ? "Edit Draft SBBK" : "Buat SBBK"}</h2>
-          <p>Pilih permintaan, lalu alokasikan stok obat.</p>
+          <h2>{isEdit ? "Edit Draft SBBK" : "Buat SBBK Baru"}</h2>
+          <p>
+            Pilih surat permintaan Kab/Kota dan sesuaikan alokasi batch
+            berdasarkan urutan FEFO.
+          </p>
         </div>
         <button className="btn" onClick={() => navigate("/operator/sbbk")}>
-          Kembali
+          ← Kembali ke Daftar
         </button>
       </div>
 
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
-      {/* Dropdown Pilih Permintaan (Hanya muncul jika tidak membawa ID dari URL) */}
       {!isEdit && !permintaanIdFromUrl && (
         <div className="card">
+          <div className="card-header">
+            <div>
+              <h3>Pilih Referensi Permintaan Kab/Kota</h3>
+              <p>
+                Menampilkan permintaan berstatus Menunggu, Diproses, atau
+                Selesai (untuk revisi)
+              </p>
+            </div>
+          </div>
           <div className="form-group">
-            <label>Pilih Permintaan *</label>
+            <label>Nomor Surat Permintaan *</label>
             <select
               value={permintaan?.id || ""}
               onChange={handlePilihPermintaan}
-              style={{ padding: 10, fontSize: 14 }}
             >
-              <option value="">— Pilih Permintaan —</option>
+              <option value="">— Pilih Dokumen Permintaan —</option>
               {daftarPermintaan.map((p) => (
                 <option key={p.id} value={p.id}>
-                  [{p.status.toUpperCase()}] {p.nomorSurat} - {p.kabKota}
+                  [{p.status.toUpperCase()}] {p.nomorSurat} — {p.kabKota}
                 </option>
               ))}
             </select>
-            <div
-              style={{ fontSize: 12, color: "var(--gray-600)", marginTop: 6 }}
-            >
-              Daftar permintaan yang belum selesai dan sudah selesai (untuk
-              revisi).
-            </div>
           </div>
         </div>
       )}
@@ -286,17 +280,27 @@ export default function FormSBBK() {
       {permintaan && (
         <>
           <div className="card">
+            <div className="card-header">
+              <div>
+                <h3>1. Informasi Pengiriman SBBK</h3>
+                <p>Identitas tujuan distribusi dan tanggal penerbitan surat</p>
+              </div>
+              <span className="badge badge-info">
+                Ref: {permintaan.nomorSurat}
+              </span>
+            </div>
+
             <div className="form-grid">
               <div className="form-group">
-                <label>Nomor Permintaan</label>
+                <label>Nomor Surat Permintaan</label>
                 <input value={permintaan.nomorSurat} disabled />
               </div>
               <div className="form-group">
-                <label>IFK Tujuan</label>
+                <label>IFK Tujuan Distribusi</label>
                 <input value={permintaan.kabKota} disabled />
               </div>
               <div className="form-group">
-                <label>Tanggal SBBK</label>
+                <label>Tanggal SBBK *</label>
                 <input
                   type="date"
                   value={tanggal}
@@ -308,34 +312,35 @@ export default function FormSBBK() {
           </div>
 
           <div className="card">
-            <div className="section-title">Alokasi Batch (FEFO)</div>
-            <div
-              className="info-banner info"
-              style={{ marginBottom: 12, fontSize: 12 }}
-            >
-              Sistem otomatis memilih batch dengan expiry terdekat (FEFO). Anda
-              dapat mengubah jumlah per batch. Total alokasi per obat harus sama
-              dengan jumlah diminta.
+            <div className="card-header">
+              <div>
+                <h3>2. Alokasi Batch Obat (FEFO)</h3>
+                <p>
+                  Batch dengan tanggal kedaluwarsa terdekat diprioritaskan
+                  otomatis oleh sistem
+                </p>
+              </div>
             </div>
 
             <div
               className={`info-banner ${validation.valid ? "success" : "warning"}`}
-              style={{ marginBottom: 12 }}
             >
               {validation.valid
-                ? "✓ Alokasi valid. SBBK siap disimpan atau diterbitkan."
-                : validation.msg}
+                ? "✓ Alokasi valid: seluruh kuantitas alokasi batch cocok dengan jumlah permintaan."
+                : `Perhatian: ${validation.msg}`}
             </div>
 
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Obat</th>
-                    <th>Batch (FEFO)</th>
-                    <th>Expiry</th>
-                    <th style={{ textAlign: "right" }}>Stok Batch</th>
-                    <th style={{ textAlign: "right" }}>Jumlah Kirim</th>
+                    <th>Nama Obat</th>
+                    <th>No. Batch (FEFO)</th>
+                    <th>Tanggal Expiry</th>
+                    <th style={{ textAlign: "right" }}>Stok Tersedia</th>
+                    <th style={{ textAlign: "right", width: 150 }}>
+                      Jumlah Kirim
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -343,36 +348,45 @@ export default function FormSBBK() {
                     const over = Number(a.jumlah) > a.stokMax;
                     return (
                       <tr key={idx}>
-                        <td style={{ fontSize: 12 }}>{a.namaObat}</td>
+                        <td className="cell-title">{a.namaObat}</td>
                         <td>
                           <code>{a.noBatch}</code>
                         </td>
-                        <td>{a.expiry}</td>
-                        <td style={{ textAlign: "right" }}>
-                          {fmt(a.stokMax)} {a.satuan}
+                        <td style={{ whiteSpace: "nowrap" }}>
+                          {String(a.expiry).slice(0, 10)}
                         </td>
-                        <td style={{ textAlign: "right" }}>
+                        <td className="num-col">
+                          {fmt(a.stokMax)}{" "}
+                          <span
+                            style={{ fontSize: 11.5, color: "var(--gray-500)" }}
+                          >
+                            {a.satuan}
+                          </span>
+                        </td>
+                        <td className="num-col">
                           <input
                             type="number"
                             min={1}
                             max={a.stokMax}
+                            className={`table-input ${over ? "warn" : ""}`}
                             value={a.jumlah}
                             onChange={(e) => updateAlokasi(idx, e.target.value)}
                             disabled={saving || terbitLoading}
                             style={{
-                              width: 100,
-                              padding: "4px 8px",
                               textAlign: "right",
-                              borderColor: over
-                                ? "var(--danger)"
-                                : "var(--gray-300)",
+                              borderColor: over ? "var(--danger)" : undefined,
                             }}
                           />
                           {over && (
                             <div
-                              style={{ fontSize: 10, color: "var(--danger)" }}
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                color: "var(--danger)",
+                                marginTop: 2,
+                              }}
                             >
-                              Melebihi stok!
+                              Melebihi stok batch!
                             </div>
                           )}
                         </td>
@@ -384,14 +398,7 @@ export default function FormSBBK() {
             </div>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              justifyContent: "flex-end",
-              marginBottom: 24,
-            }}
-          >
+          <div className="form-actions">
             <button
               className="btn"
               onClick={() => navigate("/operator/sbbk")}
@@ -404,7 +411,7 @@ export default function FormSBBK() {
               onClick={handleSimpanDraft}
               disabled={!validation.valid || saving || terbitLoading}
             >
-              {saving ? "Menyimpan..." : "Simpan Draft"}
+              {saving ? "Menyimpan Draft..." : "Simpan sebagai Draft"}
             </button>
             <button
               className="btn btn-primary"
@@ -434,15 +441,17 @@ export default function FormSBBK() {
             </div>
             <div className="modal-body">
               <p style={{ lineHeight: 1.6 }}>
-                Terbitkan SBBK untuk permintaan{" "}
-                <strong>{permintaan?.nomorSurat}</strong> dari{" "}
+                Apakah Anda yakin ingin menerbitkan SBBK untuk permintaan{" "}
+                <strong>{permintaan?.nomorSurat}</strong> tujuan{" "}
                 <strong>{permintaan?.kabKota}</strong>?
               </p>
-              <div className="info-banner warning" style={{ marginTop: 12 }}>
-                <strong>Perhatian:</strong> Stok akan dipotong secara permanen.
-                SBBK yang sudah terbit{" "}
-                <strong>tidak dapat diubah atau dihapus</strong>. Pastikan
-                jumlah alokasi sudah benar.
+              <div
+                className="info-banner warning"
+                style={{ marginTop: 14, marginBottom: 0 }}
+              >
+                <strong>Tindakan Permanen:</strong> Stok batch akan langsung
+                dipotong dan dicatat pada Kartu Stok. Dokumen SBBK yang sudah
+                terbit <strong>tidak dapat diubah atau dihapus</strong>.
               </div>
             </div>
             <div className="modal-footer">
@@ -458,7 +467,9 @@ export default function FormSBBK() {
                 onClick={handleTerbitkan}
                 disabled={terbitLoading}
               >
-                {terbitLoading ? "Memproses..." : "Ya, Terbitkan & Potong Stok"}
+                {terbitLoading
+                  ? "Menerbitkan..."
+                  : "Ya, Terbitkan & Potong Stok"}
               </button>
             </div>
           </div>

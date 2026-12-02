@@ -28,7 +28,7 @@ export default function DaftarPenerimaan() {
     setErrorMsg("");
     try {
       const result = await api.get("/penerimaan");
-      setData(result);
+      setData(Array.isArray(result) ? result : []);
     } catch (err) {
       console.error("[DaftarPenerimaan] Gagal fetch:", err);
       setErrorMsg(err.message || "Gagal memuat data penerimaan.");
@@ -46,11 +46,19 @@ export default function DaftarPenerimaan() {
     .filter((d) => {
       const q = search.toLowerCase();
       return (
-        d.noSPB.toLowerCase().includes(q) ||
-        d.noSBBK.toLowerCase().includes(q) ||
-        d.asal.toLowerCase().includes(q)
+        (d.noSPB || "").toLowerCase().includes(q) ||
+        (d.noSBBK || "").toLowerCase().includes(q) ||
+        (d.asal || "").toLowerCase().includes(q)
       );
     });
+
+  const countSelesai = data.filter((d) => d.status === "selesai").length;
+  const countPerluResolusi = data.filter(
+    (d) =>
+      d.status === "discrepancy" ||
+      d.status === "parsial" ||
+      d.status === "pending",
+  ).length;
 
   return (
     <>
@@ -58,9 +66,8 @@ export default function DaftarPenerimaan() {
         <div>
           <h2>Penerimaan Obat</h2>
           <p>
-            Daftar penerimaan obat dari Kemenkes / sumber lain. Status
-            "Ketidaksesuaian" dan "Diterima Sebagian" tidak menambah stok
-            otomatis.
+            Pencatatan barang masuk dari Kemenkes RI / sumber pengadaan lain
+            beserta resolusi ketidaksesuaian fisik.
           </p>
         </div>
         <button
@@ -72,7 +79,7 @@ export default function DaftarPenerimaan() {
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -84,12 +91,35 @@ export default function DaftarPenerimaan() {
         </div>
       )}
 
+      <div className="stat-grid">
+        <div className="stat-card accent-green">
+          <div className="label">Penerimaan Selesai</div>
+          <div className="value" style={{ color: "var(--success)" }}>
+            {countSelesai}
+          </div>
+          <div className="desc">Stok sudah masuk kartu stok</div>
+        </div>
+        <div className="stat-card accent-amber">
+          <div className="label">Perlu Resolusi / Verifikasi</div>
+          <div className="value" style={{ color: "var(--warning)" }}>
+            {countPerluResolusi}
+          </div>
+          <div className="desc">Menunggu penyelesaian selisih</div>
+        </div>
+        <div className="stat-card accent-slate">
+          <div className="label">Total Dokumen Penerimaan</div>
+          <div className="value">{data.length}</div>
+          <div className="desc">Seluruh riwayat SPB tercatat</div>
+        </div>
+      </div>
+
       <div className="card">
         <div className="filter-bar">
           <input
-            placeholder="Cari No. SPB, No. SBBK, atau Asal..."
+            placeholder="Cari No. SPB, No. SBBK, atau Instansi Asal..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 270 }}
           />
           <select
             value={filterStatus}
@@ -102,9 +132,7 @@ export default function DaftarPenerimaan() {
             <option value="parsial">Diterima Sebagian</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            Menampilkan {filtered.length} data
-          </span>
+          <span className="badge badge-gray">{filtered.length} dokumen</span>
         </div>
 
         <div className="table-wrap">
@@ -115,16 +143,16 @@ export default function DaftarPenerimaan() {
                 <th>No. SPB</th>
                 <th>No. SBBK</th>
                 <th>Asal Instansi</th>
-                <th style={{ textAlign: "center" }}>Jml Item</th>
+                <th style={{ textAlign: "right" }}>Jml Item</th>
                 <th>Status Penerimaan</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={7}>
-                    <div className="empty-state">Memuat data...</div>
+                    <div className="empty-state">Memuat data penerimaan...</div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
@@ -137,18 +165,25 @@ export default function DaftarPenerimaan() {
                 </tr>
               ) : (
                 filtered.map((d) => (
-                  <tr key={d.id}>
-                    <td style={{ whiteSpace: "nowrap" }}>{d.tanggal}</td>
+                  <tr
+                    key={d.id}
+                    style={
+                      d.status !== "selesai"
+                        ? { background: "var(--warning-bg)" }
+                        : {}
+                    }
+                  >
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(d.tanggal).slice(0, 10)}
+                    </td>
                     <td>
                       <code>{d.noSPB}</code>
                     </td>
                     <td>
-                      <code>{d.noSBBK}</code>
+                      <code>{d.noSBBK || "-"}</code>
                     </td>
-                    <td>{d.asal}</td>
-                    <td style={{ textAlign: "center" }}>
-                      {d.items?.length || 0}
-                    </td>
+                    <td className="cell-title">{d.asal}</td>
+                    <td className="num-col">{d.items?.length || 0} item</td>
                     <td>
                       <span
                         className={`badge ${STATUS_CLASS[d.status] || "badge-gray"}`}
@@ -156,12 +191,14 @@ export default function DaftarPenerimaan() {
                         {STATUS_LABEL[d.status] || d.status}
                       </span>
                     </td>
-                    <td>
+                    <td className="num-col">
                       <button
-                        className="btn btn-sm"
+                        className={`btn btn-sm ${d.status !== "selesai" ? "btn-primary" : ""}`}
                         onClick={() => navigate(`/operator/penerimaan/${d.id}`)}
                       >
-                        Lihat Detail
+                        {d.status !== "selesai"
+                          ? "Proses Resolusi"
+                          : "Lihat Detail"}
                       </button>
                     </td>
                   </tr>

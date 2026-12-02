@@ -37,45 +37,62 @@ export default function PenyesuaianStok() {
   );
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const initialBatchId = searchParams.get("batchId") || "";
+  const initialKategori = searchParams.get("kategori") || "";
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam) setActiveTab(tabParam);
+  }, [searchParams]);
+
   const handleSaved = () => setRefreshKey((k) => k + 1);
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h2>Penyesuaian Stok</h2>
+          <h2>Stock Opname &amp; Penyesuaian Stok</h2>
           <p>
-            Stock opname berkala (bulanan) atau penyesuaian independen satu
-            batch. Pilih tab sesuai kebutuhan.
+            Lakukan verifikasi stok fisik berkala (bulanan) atau penyesuaian
+            koreksi batch secara mandiri.
           </p>
         </div>
       </div>
 
-      <div className="card">
-        <div className="tabs">
+      <div className="card" style={{ padding: "14px 20px" }}>
+        <div className="segmented-group">
           <button
-            className={activeTab === "opname" ? "active" : ""}
+            type="button"
+            className={`segmented-btn ${activeTab === "opname" ? "active" : ""}`}
             onClick={() => setActiveTab("opname")}
           >
-            Stock Opname
+            Stock Opname Berkala
           </button>
           <button
-            className={activeTab === "manual" ? "active" : ""}
+            type="button"
+            className={`segmented-btn ${activeTab === "manual" ? "active" : ""}`}
             onClick={() => setActiveTab("manual")}
           >
-            Penyesuaian Manual
+            Penyesuaian Manual Batch
           </button>
           <button
-            className={activeTab === "riwayat" ? "active" : ""}
+            type="button"
+            className={`segmented-btn ${activeTab === "riwayat" ? "active" : ""}`}
             onClick={() => setActiveTab("riwayat")}
           >
-            Riwayat
+            Riwayat Penyesuaian
           </button>
         </div>
       </div>
 
       {activeTab === "opname" && <FormOpname onSaved={handleSaved} />}
-      {activeTab === "manual" && <FormManual onSaved={handleSaved} />}
+      {activeTab === "manual" && (
+        <FormManual
+          onSaved={handleSaved}
+          initialBatchId={initialBatchId}
+          initialKategori={initialKategori}
+        />
+      )}
       {activeTab === "riwayat" && <RiwayatGabungan key={refreshKey} />}
     </>
   );
@@ -101,8 +118,9 @@ function FormOpname({ onSaved }) {
       setLoading(true);
       try {
         const res = await api.get("/batch");
-        // Hanya tampilkan batch normal
-        const activeBatches = res.filter((b) => b.status === "normal");
+        const activeBatches = (Array.isArray(res) ? res : []).filter(
+          (b) => b.status === "normal",
+        );
         setRows(
           activeBatches.map((b) => ({
             batchId: b.id,
@@ -110,7 +128,7 @@ function FormOpname({ onSaved }) {
             satuan: b.obat.satuan,
             noBatch: b.noBatch,
             stokSistem: b.stok,
-            stokFisik: "", // Kosong wajib diisi
+            stokFisik: "",
             kategoriAlasan: "",
             alasan: "",
           })),
@@ -145,7 +163,6 @@ function FormOpname({ onSaved }) {
     (r) => r.kategoriAlasan !== "" && r.alasan.trim() !== "",
   );
 
-  // PERBAIKAN: Izinkan finalisasi parsial (minimal 1 item diisi)
   const canFinalize = filledCount > 0 && !hasNegative && allAlasanFilled;
 
   const handleSimpan = async () => {
@@ -158,7 +175,6 @@ function FormOpname({ onSaved }) {
         tipe: "opname",
         tanggal: new Date().toLocaleDateString("en-CA"),
         catatan,
-        // PERBAIKAN: Hanya kirim baris yang diisi (filledRows), bukan semua rows
         items: filledRows.map((r) => ({
           batchId: r.batchId,
           stokFisik: Number(r.stokFisik),
@@ -170,9 +186,10 @@ function FormOpname({ onSaved }) {
       const res = await api.post("/penyesuaian", payload);
       alert(res.message);
 
-      // Reset form setelah berhasil
       const updatedBatches = await api.get("/batch");
-      const activeBatches = updatedBatches.filter((b) => b.status === "normal");
+      const activeBatches = (
+        Array.isArray(updatedBatches) ? updatedBatches : []
+      ).filter((b) => b.status === "normal");
       setRows(
         activeBatches.map((b) => ({
           batchId: b.id,
@@ -195,18 +212,25 @@ function FormOpname({ onSaved }) {
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data batch...</div>
+        <div className="empty-state">Memuat daftar batch aktif...</div>
       </div>
     );
+  }
 
   return (
     <>
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
+
       <div className="card">
-        <div className="section-title">Buat Stock Opname Baru</div>
+        <div className="card-header">
+          <div>
+            <h3>1. Identitas Sesi Stock Opname</h3>
+            <p>Tentukan periode bulan opname dan keterangan pelaksanaan</p>
+          </div>
+        </div>
         <div className="form-grid">
           <div className="form-group">
             <label>Bulan</label>
@@ -237,7 +261,7 @@ function FormOpname({ onSaved }) {
             </select>
           </div>
           <div className="form-group full">
-            <label>Catatan</label>
+            <label>Catatan Pelaksanaan</label>
             <input
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
@@ -248,29 +272,30 @@ function FormOpname({ onSaved }) {
       </div>
 
       <div className="card">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <div className="section-title" style={{ marginBottom: 0 }}>
-            Daftar Item ({filledCount} / {totalCount} terisi)
+        <div className="card-header">
+          <div>
+            <h3>2. Lembar Input Perhitungan Fisik</h3>
+            <p>
+              Isi kolom Stok Fisik untuk batch yang diperiksa; baris yang
+              dibiarkan kosong tidak akan diubah
+            </p>
           </div>
+          <span className="badge badge-info">
+            {filledCount} / {totalCount} batch terisi
+          </span>
         </div>
+
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Obat</th>
-                <th>Batch</th>
+                <th>Nama Obat</th>
+                <th>No. Batch</th>
                 <th style={{ textAlign: "right" }}>Stok Sistem</th>
-                <th style={{ textAlign: "right" }}>Stok Fisik *</th>
+                <th style={{ textAlign: "right", width: 130 }}>Stok Fisik *</th>
                 <th style={{ textAlign: "right" }}>Selisih</th>
-                <th>Kategori Alasan *</th>
-                <th>Detail Alasan *</th>
+                <th style={{ minWidth: 190 }}>Kategori Alasan *</th>
+                <th style={{ minWidth: 210 }}>Detail Keterangan *</th>
               </tr>
             </thead>
             <tbody>
@@ -278,57 +303,66 @@ function FormOpname({ onSaved }) {
                 const selisih = getSelisih(r);
                 const needsReason = selisih !== null && selisih !== 0;
                 return (
-                  <tr key={r.batchId}>
-                    <td style={{ fontSize: 12 }}>{r.namaObat}</td>
+                  <tr
+                    key={r.batchId}
+                    style={
+                      needsReason ? { background: "var(--warning-bg)" } : {}
+                    }
+                  >
+                    <td className="cell-title">{r.namaObat}</td>
                     <td>
-                      <code style={{ fontSize: 11 }}>{r.noBatch}</code>
+                      <code>{r.noBatch}</code>
                     </td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                      {fmt(r.stokSistem)} {r.satuan}
+                    <td className="num-col">
+                      {fmt(r.stokSistem)}{" "}
+                      <span
+                        style={{ fontSize: 11.5, color: "var(--gray-500)" }}
+                      >
+                        {r.satuan}
+                      </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="num-col">
                       <input
                         type="number"
+                        className={`table-input ${needsReason ? "warn" : ""}`}
                         value={r.stokFisik}
                         onChange={(e) =>
                           updateRow(i, "stokFisik", e.target.value)
                         }
-                        placeholder="wajib"
+                        placeholder="Isi angka..."
                         min="0"
                         disabled={saving}
-                        style={{
-                          width: 100,
-                          padding: "4px 8px",
-                          textAlign: "right",
-                          borderColor:
-                            r.stokFisik === ""
-                              ? "var(--warning)"
-                              : "var(--gray-300)",
-                        }}
+                        style={{ textAlign: "right" }}
                       />
                     </td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="num-col">
                       {selisih === null ? (
-                        "-"
+                        <span style={{ color: "var(--gray-400)" }}>-</span>
                       ) : (
                         <span
-                          className={`badge ${selisih === 0 ? "badge-success" : selisih > 0 ? "badge-info" : "badge-warning"}`}
+                          className={`badge ${
+                            selisih === 0
+                              ? "badge-success"
+                              : selisih > 0
+                                ? "badge-info"
+                                : "badge-warning"
+                          }`}
                         >
-                          {selisih > 0 ? `+${selisih}` : selisih}
+                          {selisih > 0 ? `+${fmt(selisih)}` : fmt(selisih)}
                         </span>
                       )}
                     </td>
                     <td>
                       {needsReason ? (
                         <select
+                          className="table-input"
                           value={r.kategoriAlasan}
                           onChange={(e) =>
                             updateRow(i, "kategoriAlasan", e.target.value)
                           }
                           disabled={saving}
-                          style={{ width: "100%", padding: "4px 8px" }}
                         >
-                          <option value="">— Pilih —</option>
+                          <option value="">— Pilih Kategori —</option>
                           {kategoriAlasan.map((k) => (
                             <option key={k.value} value={k.value}>
                               {k.label}
@@ -336,22 +370,30 @@ function FormOpname({ onSaved }) {
                           ))}
                         </select>
                       ) : (
-                        "-"
+                        <span
+                          style={{ color: "var(--gray-400)", fontSize: 12 }}
+                        >
+                          —
+                        </span>
                       )}
                     </td>
                     <td>
                       {needsReason ? (
                         <input
+                          className="table-input"
                           value={r.alasan}
                           onChange={(e) =>
                             updateRow(i, "alasan", e.target.value)
                           }
-                          placeholder="Wajib diisi"
+                          placeholder="Wajib diisi jika selisih"
                           disabled={saving}
-                          style={{ width: "100%", padding: "4px 8px" }}
                         />
                       ) : (
-                        "-"
+                        <span
+                          style={{ color: "var(--gray-400)", fontSize: 12 }}
+                        >
+                          —
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -360,41 +402,43 @@ function FormOpname({ onSaved }) {
             </tbody>
           </table>
         </div>
+      </div>
 
-        <div
-          style={{
-            marginTop: 16,
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-          }}
-        >
-          <button
-            className="btn btn-primary"
-            onClick={handleSimpan}
-            disabled={!canFinalize || saving}
-          >
-            {saving ? "Menyimpan..." : "Finalisasi & Sesuaikan Stok"}
-          </button>
-        </div>
-        {!canFinalize && (
-          <div
+      {/* STICKY ACTION BAR */}
+      <div className="sticky-action-bar">
+        <div style={{ fontSize: 13 }}>
+          <strong>Progres Opname:</strong> {filledCount} dari {totalCount} batch
+          diisi ·{" "}
+          <span
             style={{
-              textAlign: "right",
-              fontSize: 11,
-              color: "var(--gray-600)",
-              marginTop: 6,
+              color:
+                selisihRows.length > 0 ? "var(--warning)" : "var(--gray-600)",
+              fontWeight: 600,
             }}
           >
-            {filledCount === 0 && "Minimal isi 1 item stok fisik. "}
-            {filledCount > 0 &&
-              filledCount !== totalCount &&
-              `(${totalCount - filledCount} item dibiarkan kosong & tidak akan diubah). `}
-            {hasNegative && "Stok fisik tidak boleh negatif. "}
-            {!allAlasanFilled &&
-              "Item selisih belum lengkap alasan/kategorinya."}
-          </div>
-        )}
+            {selisihRows.length} batch berselisih
+          </span>
+          {!canFinalize && (
+            <div
+              style={{ fontSize: 11.5, color: "var(--gray-500)", marginTop: 2 }}
+            >
+              {filledCount === 0 &&
+                "Minimal isi 1 baris stok fisik untuk memfinalisasi."}
+              {hasNegative && "Nilai stok fisik tidak boleh negatif."}
+              {filledCount > 0 &&
+                !allAlasanFilled &&
+                "Lengkapi kategori & detail alasan pada baris yang berselisih."}
+            </div>
+          )}
+        </div>
+
+        <button
+          className="btn btn-primary"
+          onClick={handleSimpan}
+          disabled={!canFinalize || saving}
+        >
+          {saving ? "Menyimpan Opname..." : "Finalisasi & Sesuaikan Stok"}
+        </button>
       </div>
     </>
   );
@@ -403,13 +447,13 @@ function FormOpname({ onSaved }) {
 // ============================================================
 // TAB 2: FORM PENYESUAIAN MANUAL
 // ============================================================
-function FormManual({ onSaved }) {
+function FormManual({ onSaved, initialBatchId = "", initialKategori = "" }) {
   const [batches, setBatches] = useState([]);
   const [form, setForm] = useState({
-    batchId: "",
-    jenis: "kurang", // "tambah" atau "kurang"
+    batchId: initialBatchId,
+    jenis: "kurang",
     jumlah: 0,
-    kategoriAlasan: "",
+    kategoriAlasan: initialKategori,
     alasan: "",
   });
   const [loading, setLoading] = useState(true);
@@ -421,7 +465,22 @@ function FormManual({ onSaved }) {
     const fetchBatches = async () => {
       try {
         const res = await api.get("/batch");
-        setBatches(res.filter((b) => b.status === "normal"));
+        const list = Array.isArray(res) ? res : [];
+        setBatches(list);
+
+        if (initialBatchId) {
+          const target = list.find((b) => b.id === Number(initialBatchId));
+          if (target && initialKategori === "Kedaluwarsa") {
+            setForm((prev) => ({
+              ...prev,
+              batchId: String(target.id),
+              jenis: "kurang",
+              jumlah: target.stok,
+              kategoriAlasan: "Kedaluwarsa",
+              alasan: `Pemusnahan obat kedaluwarsa batch ${target.noBatch}`,
+            }));
+          }
+        }
       } catch (err) {
         setErrorMsg("Gagal memuat data batch.");
       } finally {
@@ -429,7 +488,7 @@ function FormManual({ onSaved }) {
       }
     };
     fetchBatches();
-  }, []);
+  }, [initialBatchId, initialKategori]);
 
   const selected = batches.find((b) => b.id === Number(form.batchId));
   const jumlah = Number(form.jumlah) || 0;
@@ -464,7 +523,7 @@ function FormManual({ onSaved }) {
         ],
       };
 
-      const res = await api.post("/penyesuaian", payload);
+      await api.post("/penyesuaian", payload);
       setSaved({
         ...form,
         namaObat: selected.obat.nama,
@@ -473,7 +532,6 @@ function FormManual({ onSaved }) {
         stokSetelah,
       });
 
-      // Reset form
       setForm({
         batchId: "",
         jenis: "kurang",
@@ -483,9 +541,8 @@ function FormManual({ onSaved }) {
       });
       onSaved?.();
 
-      // Refresh batches data
       const updatedBatches = await api.get("/batch");
-      setBatches(updatedBatches.filter((b) => b.status === "normal"));
+      setBatches(Array.isArray(updatedBatches) ? updatedBatches : []);
     } catch (err) {
       console.error("[FormManual] Gagal simpan:", err);
       setErrorMsg(err.message || "Gagal menyimpan penyesuaian.");
@@ -494,64 +551,82 @@ function FormManual({ onSaved }) {
     }
   };
 
-  if (loading)
+  if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data...</div>
+        <div className="empty-state">Memuat data batch...</div>
       </div>
     );
+  }
 
   return (
     <>
       {saved && (
         <div className="info-banner success">
-          <strong>✓ Penyesuaian disimpan.</strong> {saved.namaObat} batch{" "}
-          <code>{saved.noBatch}</code>: stok{" "}
-          {saved.jenis === "tambah" ? "bertambah" : "berkurang"} {saved.jumlah}{" "}
-          unit, dari <strong>{fmt(saved.stokSebelum)}</strong> menjadi{" "}
+          <strong>✓ Penyesuaian Stok Tersimpan:</strong> {saved.namaObat} batch{" "}
+          <code>{saved.noBatch}</code> ({saved.jenis === "tambah" ? "+" : "-"}
+          {fmt(saved.jumlah)} unit): dari{" "}
+          <strong>{fmt(saved.stokSebelum)}</strong> menjadi{" "}
           <strong>{fmt(saved.stokSetelah)}</strong>.
         </div>
       )}
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
-      <div className="info-banner info" style={{ fontSize: 12 }}>
-        <strong>Kapan menggunakan form ini:</strong> untuk koreksi satu batch
-        dengan penyebab yang sudah diketahui. Untuk verifikasi menyeluruh
-        seluruh batch, gunakan tab <strong>Stock Opname</strong>.
+      <div className="info-banner info">
+        <strong>Panduan Penggunaan:</strong> Gunakan modul ini untuk koreksi
+        spesifik per batch (misalnya barang rusak, pecah, atau pemusnahan obat
+        kedaluwarsa). Untuk perhitungan seluruh gudang, gunakan tab{" "}
+        <strong>Stock Opname Berkala</strong>.
       </div>
 
       <div className="card">
-        <div className="section-title">Form Penyesuaian Stok</div>
+        <div className="card-header">
+          <div>
+            <h3>Formulir Koreksi Stok Batch</h3>
+            <p>
+              Pilih batch target dan tentukan jumlah penambahan atau pengurangan
+              unit
+            </p>
+          </div>
+        </div>
+
         <div className="form-grid">
           <div className="form-group">
-            <label>Batch *</label>
+            <label>Batch Obat *</label>
             <select
               value={form.batchId}
               onChange={(e) => setForm({ ...form, batchId: e.target.value })}
               disabled={saving}
             >
               <option value="">— Pilih Batch —</option>
-              {batches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.obat.nama} — {b.noBatch} (stok {fmt(b.stok)}{" "}
-                  {b.obat.satuan})
-                </option>
-              ))}
+              {batches
+                .filter(
+                  (b) =>
+                    b.status === "normal" || b.id === Number(initialBatchId),
+                )
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.obat.nama} — {b.noBatch} (Stok: {fmt(b.stok)}{" "}
+                    {b.obat.satuan})
+                  </option>
+                ))}
             </select>
           </div>
+
           <div className="form-group">
-            <label>Jenis *</label>
+            <label>Jenis Mutasi *</label>
             <select
               value={form.jenis}
               onChange={(e) => setForm({ ...form, jenis: e.target.value })}
               disabled={saving}
             >
-              <option value="tambah">Tambah Stok</option>
-              <option value="kurang">Kurangi Stok</option>
+              <option value="kurang">Kurangi Stok (-)</option>
+              <option value="tambah">Tambah Stok (+)</option>
             </select>
           </div>
+
           <div className="form-group">
-            <label>Jumlah *</label>
+            <label>Jumlah Unit *</label>
             <input
               type="number"
               min={1}
@@ -560,6 +635,7 @@ function FormManual({ onSaved }) {
               disabled={saving}
             />
           </div>
+
           <div className="form-group">
             <label>Kategori Alasan *</label>
             <select
@@ -577,68 +653,51 @@ function FormManual({ onSaved }) {
               ))}
             </select>
           </div>
+
           <div className="form-group full">
-            <label>Detail Alasan *</label>
+            <label>Detail Keterangan / Berita Acara *</label>
             <textarea
               rows={2}
               value={form.alasan}
               onChange={(e) => setForm({ ...form, alasan: e.target.value })}
-              placeholder="Contoh: 5 tablet pecah saat penyimpanan di rak B-02"
+              placeholder="Contoh: 5 strip rusak akibat kebocoran rak penyimpanan B-02"
               disabled={saving}
             />
           </div>
         </div>
 
         {selected && (
-          <div
-            style={{
-              marginTop: 16,
-              padding: 12,
-              background: "var(--gray-50)",
-              borderRadius: 8,
-              fontSize: 13,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 12,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 11, color: "var(--gray-600)" }}>
-                Stok Saat Ini
-              </div>
-              <strong>
+          <div className="meta-grid" style={{ marginTop: 18 }}>
+            <div className="meta-item">
+              <div className="meta-label">Stok Tercatat Saat Ini</div>
+              <div className="meta-value">
                 {fmt(selected.stok)} {selected.obat.satuan}
-              </strong>
-            </div>
-            <div>
-              <div style={{ fontSize: 11, color: "var(--gray-600)" }}>
-                Stok Setelah
               </div>
-              <strong
+            </div>
+            <div className="meta-item">
+              <div className="meta-label">Estimasi Stok Setelah Koreksi</div>
+              <div
+                className="meta-value"
                 style={{
-                  color: stokSetelah < 0 ? "var(--danger)" : "var(--success)",
+                  color: stokSetelah < 0 ? "var(--danger)" : "var(--primary)",
                 }}
               >
                 {fmt(stokSetelah)} {selected.obat.satuan}
-              </strong>
+              </div>
             </div>
           </div>
         )}
 
         <div
-          style={{
-            marginTop: 16,
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-          }}
+          className="form-actions"
+          style={{ marginTop: 18, marginBottom: 0 }}
         >
           <button
             className="btn btn-primary"
             onClick={handleSimpan}
             disabled={!valid || saving}
           >
-            {saving ? "Menyimpan..." : "Simpan Penyesuaian"}
+            {saving ? "Menyimpan..." : "Simpan Penyesuaian Stok"}
           </button>
         </div>
       </div>
@@ -660,10 +719,10 @@ function RiwayatGabungan({ refreshKey }) {
       setLoading(true);
       try {
         const res = await api.get("/penyesuaian");
-        setData(res);
+        setData(Array.isArray(res) ? res : []);
       } catch (err) {
         console.error("[RiwayatGabungan] Gagal fetch:", err);
-        setErrorMsg("Gagal memuat riwayat.");
+        setErrorMsg("Gagal memuat riwayat penyesuaian.");
       } finally {
         setLoading(false);
       }
@@ -682,25 +741,23 @@ function RiwayatGabungan({ refreshKey }) {
           value={filterTipe}
           onChange={(e) => setFilterTipe(e.target.value)}
         >
-          <option value="">Semua Tipe</option>
+          <option value="">Semua Tipe Dokumen</option>
           <option value="opname">Stock Opname</option>
           <option value="manual">Penyesuaian Manual</option>
         </select>
         <span className="spacer" />
-        <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-          {filtered.length} dokumen
-        </span>
+        <span className="badge badge-gray">{filtered.length} dokumen</span>
       </div>
 
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Nomor</th>
+              <th>Nomor Dokumen</th>
               <th>Tipe</th>
               <th>Tanggal</th>
               <th>Catatan</th>
-              <th style={{ textAlign: "center" }}>Item Disesuaikan</th>
+              <th style={{ textAlign: "right" }}>Item Disesuaikan</th>
               <th>Petugas</th>
             </tr>
           </thead>
@@ -708,13 +765,17 @@ function RiwayatGabungan({ refreshKey }) {
             {loading ? (
               <tr>
                 <td colSpan={6}>
-                  <div className="empty-state">Memuat data...</div>
+                  <div className="empty-state">
+                    Memuat riwayat penyesuaian...
+                  </div>
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={6}>
-                  <div className="empty-state">Belum ada riwayat.</div>
+                  <div className="empty-state">
+                    Belum ada riwayat penyesuaian stok.
+                  </div>
                 </td>
               </tr>
             ) : (
@@ -730,15 +791,15 @@ function RiwayatGabungan({ refreshKey }) {
                       <span
                         className={`badge ${d.tipe === "opname" ? "badge-info" : "badge-warning"}`}
                       >
-                        {d.tipe === "opname" ? "Opname" : "Manual"}
+                        {d.tipe === "opname" ? "Stock Opname" : "Manual"}
                       </span>
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{d.tanggal}</td>
-                    <td style={{ fontSize: 12 }}>{d.catatan || "-"}</td>
-                    <td style={{ textAlign: "center" }}>
-                      {itemsAdjusted} item
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(d.tanggal).slice(0, 10)}
                     </td>
-                    <td style={{ fontSize: 12 }}>{d.petugas?.nama || "-"}</td>
+                    <td style={{ fontSize: 13 }}>{d.catatan || "-"}</td>
+                    <td className="num-col">{itemsAdjusted} item</td>
+                    <td className="cell-title">{d.petugas?.nama || "-"}</td>
                   </tr>
                 );
               })

@@ -26,7 +26,7 @@ export default function DaftarPermintaanOperator() {
     setErrorMsg("");
     try {
       const result = await api.get("/permintaan");
-      setData(result);
+      setData(Array.isArray(result) ? result : []);
     } catch (err) {
       console.error("[DaftarPermintaanOperator] Gagal fetch:", err);
       setErrorMsg(err.message || "Gagal memuat daftar permintaan.");
@@ -50,13 +50,14 @@ export default function DaftarPermintaanOperator() {
       );
     })
     .sort((a, b) => {
-      // Pending di atas
       if (a.status === "pending" && b.status !== "pending") return -1;
       if (a.status !== "pending" && b.status === "pending") return 1;
       return new Date(b.tanggal) - new Date(a.tanggal);
     });
 
   const pendingCount = data.filter((p) => p.status === "pending").length;
+  const diprosesCount = data.filter((p) => p.status === "diproses").length;
+  const selesaiCount = data.filter((p) => p.status === "selesai").length;
 
   return (
     <>
@@ -64,14 +65,14 @@ export default function DaftarPermintaanOperator() {
         <div>
           <h2>Permintaan Kab/Kota</h2>
           <p>
-            Tinjau permintaan obat dari Instalasi Farmasi Kabupaten/Kota dan
-            buatkan SBBK.
+            Tinjau pengajuan kebutuhan obat dari Instalasi Farmasi
+            Kabupaten/Kota dan terbitkan SBBK.
           </p>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -84,26 +85,41 @@ export default function DaftarPermintaanOperator() {
       )}
 
       <div className="stat-grid">
-        <div className="stat-card">
-          <div className="label">Menunggu Tindakan</div>
+        <div className="stat-card accent-amber">
+          <div className="label">Menunggu Verifikasi</div>
           <div className="value" style={{ color: "var(--warning)" }}>
             {pendingCount}
           </div>
-          <div className="desc">belum direview</div>
+          <div className="desc">Prioritas tinjauan operator</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card accent-blue">
+          <div className="label">Sedang Diproses</div>
+          <div className="value" style={{ color: "var(--info)" }}>
+            {diprosesCount}
+          </div>
+          <div className="desc">Dalam penyusunan draft SBBK</div>
+        </div>
+        <div className="stat-card accent-green">
+          <div className="label">Selesai Terlayani</div>
+          <div className="value" style={{ color: "var(--success)" }}>
+            {selesaiCount}
+          </div>
+          <div className="desc">SBBK telah diterbitkan</div>
+        </div>
+        <div className="stat-card accent-slate">
           <div className="label">Total Permintaan</div>
           <div className="value">{data.length}</div>
-          <div className="desc">semua permintaan</div>
+          <div className="desc">Seluruh dokumen masuk</div>
         </div>
       </div>
 
       <div className="card">
         <div className="filter-bar">
           <input
-            placeholder="Cari nomor surat atau kab/kota..."
+            placeholder="Cari nomor surat atau nama Kab/Kota..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 260 }}
           />
           <select
             value={filterStatus}
@@ -115,9 +131,7 @@ export default function DaftarPermintaanOperator() {
             <option value="selesai">Selesai</option>
           </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} permintaan
-          </span>
+          <span className="badge badge-gray">{filtered.length} permintaan</span>
         </div>
 
         <div className="table-wrap">
@@ -125,18 +139,20 @@ export default function DaftarPermintaanOperator() {
             <thead>
               <tr>
                 <th>Nomor Surat</th>
-                <th>Tanggal</th>
-                <th>Kab/Kota</th>
-                <th style={{ textAlign: "center" }}>Jumlah Item</th>
+                <th>Tanggal Pengajuan</th>
+                <th>Instansi Kab/Kota</th>
+                <th style={{ textAlign: "right" }}>Jumlah Item</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty-state">Memuat data...</div>
+                    <div className="empty-state">
+                      Memuat daftar permintaan...
+                    </div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
@@ -152,17 +168,19 @@ export default function DaftarPermintaanOperator() {
                   <tr
                     key={p.id}
                     style={
-                      p.status === "pending" ? { background: "#fffaeb" } : {}
+                      p.status === "pending"
+                        ? { background: "var(--warning-bg)" }
+                        : {}
                     }
                   >
                     <td>
                       <code>{p.nomorSurat}</code>
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{p.tanggal}</td>
-                    <td>{p.kabKota}</td>
-                    <td style={{ textAlign: "center" }}>
-                      {p.items?.length || 0}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(p.tanggal).slice(0, 10)}
                     </td>
+                    <td className="cell-title">{p.kabKota}</td>
+                    <td className="num-col">{p.items?.length || 0} item</td>
                     <td>
                       <span
                         className={`badge ${STATUS_CLASS[p.status] || "badge-gray"}`}
@@ -170,12 +188,14 @@ export default function DaftarPermintaanOperator() {
                         {STATUS_LABEL[p.status] || p.status}
                       </span>
                     </td>
-                    <td>
+                    <td className="num-col">
                       <button
-                        className="btn btn-sm btn-primary"
+                        className={`btn btn-sm ${p.status === "pending" ? "btn-primary" : ""}`}
                         onClick={() => navigate(`/operator/permintaan/${p.id}`)}
                       >
-                        {p.status === "pending" ? "Tinjau" : "Lihat"}
+                        {p.status === "pending"
+                          ? "Tinjau & Proses"
+                          : "Lihat Detail"}
                       </button>
                     </td>
                   </tr>

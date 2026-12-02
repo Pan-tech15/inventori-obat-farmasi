@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 
 const STATUS_LABEL = {
@@ -7,6 +7,7 @@ const STATUS_LABEL = {
   diproses: "Diproses",
   selesai: "Selesai",
 };
+
 const STATUS_CLASS = {
   pending: "badge-warning",
   diproses: "badge-info",
@@ -15,24 +16,32 @@ const STATUS_CLASS = {
 
 export default function DaftarPermintaanKabKota() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
-  const [filterStatus, setFilterStatus] = useState("");
+  const [filterStatus, setFilterStatus] = useState(
+    searchParams.get("status") || "",
+  );
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const statusParam = searchParams.get("status");
+    if (statusParam !== null) {
+      setFilterStatus(statusParam);
+    }
+  }, [searchParams]);
 
   const fetchData = async () => {
     setLoading(true);
     setErrorMsg("");
     try {
       const result = await api.get("/permintaan");
-      setData(result);
+      setData(Array.isArray(result) ? result : []);
     } catch (err) {
       console.error("[DaftarPermintaanKabKota] Gagal fetch:", err);
-      setErrorMsg(
-        err.message ||
-          "Gagal memuat daftar permintaan. Periksa Console untuk detail.",
-      );
+      setErrorMsg(err.message || "Gagal memuat daftar permintaan.");
     } finally {
       setLoading(false);
     }
@@ -48,7 +57,7 @@ export default function DaftarPermintaanKabKota() {
       if (!search) return true;
       const q = search.toLowerCase();
       return (
-        p.nomorSurat.toLowerCase().includes(q) ||
+        (p.nomorSurat || "").toLowerCase().includes(q) ||
         (p.catatan || "").toLowerCase().includes(q)
       );
     })
@@ -58,21 +67,22 @@ export default function DaftarPermintaanKabKota() {
     <>
       <div className="page-header">
         <div>
-          <h2>Permintaan Saya</h2>
+          <h2>Daftar Permintaan Saya</h2>
           <p>
-            Daftar permintaan obat yang Anda ajukan ke Dinas Kesehatan Provinsi
+            Riwayat surat permintaan kebutuhan obat yang diajukan ke Dinas
+            Kesehatan Provinsi.
           </p>
         </div>
         <button
           className="btn btn-primary"
           onClick={() => navigate("/kabkota/permintaan/baru")}
         >
-          + Buat Permintaan
+          + Buat Permintaan Baru
         </button>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
           <button
             className="btn btn-sm"
@@ -86,24 +96,32 @@ export default function DaftarPermintaanKabKota() {
 
       <div className="card">
         <div className="filter-bar">
+          <div className="segmented-group">
+            {[
+              { key: "", label: `Semua (${data.length})` },
+              { key: "pending", label: "Menunggu" },
+              { key: "diproses", label: "Diproses" },
+              { key: "selesai", label: "Selesai" },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`segmented-btn ${filterStatus === tab.key ? "active" : ""}`}
+                onClick={() => setFilterStatus(tab.key)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           <input
             placeholder="Cari nomor surat atau catatan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 240 }}
           />
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-          >
-            <option value="">Semua Status</option>
-            <option value="pending">Menunggu</option>
-            <option value="diproses">Diproses</option>
-            <option value="selesai">Selesai</option>
-          </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} permintaan
-          </span>
+          <span className="badge badge-gray">{filtered.length} dokumen</span>
         </div>
 
         <div className="table-wrap">
@@ -111,25 +129,27 @@ export default function DaftarPermintaanKabKota() {
             <thead>
               <tr>
                 <th>Nomor Surat</th>
-                <th>Tanggal</th>
-                <th style={{ textAlign: "center" }}>Jumlah Item</th>
+                <th>Tanggal Pengajuan</th>
+                <th style={{ textAlign: "right" }}>Jumlah Item</th>
                 <th>Status</th>
                 <th>Catatan</th>
-                <th>Aksi</th>
+                <th style={{ textAlign: "right" }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty-state">Memuat data...</div>
+                    <div className="empty-state">
+                      Memuat daftar permintaan...
+                    </div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6}>
                     <div className="empty-state">
-                      Belum ada permintaan yang sesuai.
+                      Tidak ada dokumen permintaan yang sesuai filter.
                     </div>
                   </td>
                 </tr>
@@ -139,10 +159,10 @@ export default function DaftarPermintaanKabKota() {
                     <td>
                       <code>{p.nomorSurat}</code>
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>{p.tanggal}</td>
-                    <td style={{ textAlign: "center" }}>
-                      {p.items?.length || 0}
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(p.tanggal).slice(0, 10)}
                     </td>
+                    <td className="num-col">{p.items?.length || 0} item</td>
                     <td>
                       <span
                         className={`badge ${STATUS_CLASS[p.status] || "badge-gray"}`}
@@ -150,13 +170,15 @@ export default function DaftarPermintaanKabKota() {
                         {STATUS_LABEL[p.status] || p.status}
                       </span>
                     </td>
-                    <td style={{ fontSize: 12 }}>{p.catatan || "-"}</td>
-                    <td>
+                    <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
+                      {p.catatan || "-"}
+                    </td>
+                    <td className="num-col">
                       <button
                         className="btn btn-sm"
                         onClick={() => navigate(`/kabkota/permintaan/${p.id}`)}
                       >
-                        Lihat
+                        Lihat Detail
                       </button>
                     </td>
                   </tr>

@@ -29,12 +29,15 @@ export default function FormPenerimaan() {
     items: [{ ...emptyItem }],
   });
 
-  // Fetch daftar obat untuk dropdown
   useEffect(() => {
     const fetchObat = async () => {
       try {
         const result = await api.get("/obat");
-        setDaftarObat(result.filter((o) => o.status === "Aktif"));
+        setDaftarObat(
+          (Array.isArray(result) ? result : []).filter(
+            (o) => o.status === "Aktif",
+          ),
+        );
       } catch (err) {
         console.error("[FormPenerimaan] Gagal fetch obat:", err);
         setErrorMsg("Gagal memuat daftar obat.");
@@ -56,7 +59,6 @@ export default function FormPenerimaan() {
   const removeItem = (idx) =>
     setForm({ ...form, items: form.items.filter((_, i) => i !== idx) });
 
-  // Hitung pratinjau status
   const totalDokumen = form.items.reduce(
     (s, i) => s + Number(i.jumlahDokumen || 0),
     0,
@@ -83,7 +85,6 @@ export default function FormPenerimaan() {
       return;
     }
 
-    // Validasi item
     const hasEmptyItem = form.items.some(
       (i) =>
         !i.obatId || !i.noBatch || !i.expiry || Number(i.jumlahDiterima) <= 0,
@@ -123,45 +124,52 @@ export default function FormPenerimaan() {
     <>
       <div className="page-header">
         <div>
-          <h2>Penerimaan Baru</h2>
+          <h2>Catat Penerimaan Baru</h2>
           <p>
-            Catat penerimaan obat dari Kemenkes. Stok otomatis bertambah jika
-            status Selesai.
+            Input dokumen penerimaan obat dari pusat. Stok batch bertambah
+            otomatis apabila jumlah diterima sesuai dokumen.
           </p>
         </div>
         <button
           className="btn"
           onClick={() => navigate("/operator/penerimaan")}
         >
-          Kembali
+          ← Kembali
         </button>
       </div>
 
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="card">
-        <div className="section-title">Informasi Dokumen</div>
+        <div className="card-header">
+          <div>
+            <h3>1. Informasi Dokumen Pengiriman</h3>
+            <p>
+              Nomor surat pengantar barang, tanggal terima, dan sumber anggaran
+            </p>
+          </div>
+        </div>
         <div className="form-grid">
           <div className="form-group">
-            <label>No SPB *</label>
+            <label>No. SPB *</label>
             <input
               value={form.noSPB}
               onChange={(e) => setForm({ ...form, noSPB: e.target.value })}
-              placeholder="SPB/2026/..."
+              placeholder="Contoh: SPB/2026/001"
               disabled={submitting}
             />
           </div>
           <div className="form-group">
-            <label>No SBBK</label>
+            <label>No. SBBK Pengirim</label>
             <input
               value={form.noSBBK}
               onChange={(e) => setForm({ ...form, noSBBK: e.target.value })}
-              placeholder="SBBK-KEMKES-..."
+              placeholder="Contoh: SBBK-KEMKES-2026-..."
               disabled={submitting}
             />
           </div>
           <div className="form-group">
-            <label>Tanggal</label>
+            <label>Tanggal Penerimaan</label>
             <input
               type="date"
               value={form.tanggal}
@@ -170,7 +178,7 @@ export default function FormPenerimaan() {
             />
           </div>
           <div className="form-group">
-            <label>Asal</label>
+            <label>Instansi Asal</label>
             <input
               value={form.asal}
               onChange={(e) => setForm({ ...form, asal: e.target.value })}
@@ -188,11 +196,12 @@ export default function FormPenerimaan() {
             />
           </div>
           <div className="form-group full">
-            <label>Catatan</label>
+            <label>Catatan Penerimaan</label>
             <textarea
               rows={2}
               value={form.catatan}
               onChange={(e) => setForm({ ...form, catatan: e.target.value })}
+              placeholder="Catatan kondisi kemasan atau keterangan ekspedisi (opsional)"
               disabled={submitting}
             />
           </div>
@@ -200,23 +209,21 @@ export default function FormPenerimaan() {
       </div>
 
       <div className="card">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <div className="section-title" style={{ marginBottom: 0 }}>
-            Item Obat
+        <div className="card-header">
+          <div>
+            <h3>2. Daftar Rincian Obat &amp; Batch</h3>
+            <p>
+              Pastikan nomor batch dan tanggal kedaluwarsa sesuai dengan fisik
+              kemasan
+            </p>
           </div>
           <button
-            className="btn btn-sm"
+            type="button"
+            className="btn btn-sm btn-primary"
             onClick={addItem}
             disabled={submitting}
           >
-            + Tambah Item
+            + Tambah Baris Obat
           </button>
         </div>
 
@@ -224,21 +231,29 @@ export default function FormPenerimaan() {
           <table>
             <thead>
               <tr>
-                <th>Obat *</th>
-                <th>No Batch *</th>
-                <th>Expiry *</th>
-                <th style={{ textAlign: "right" }}>Jml Dokumen</th>
-                <th style={{ textAlign: "right" }}>Jml Diterima *</th>
-                <th style={{ textAlign: "right" }}>Harga Satuan</th>
-                <th>Pabrik</th>
-                <th>Aksi</th>
+                <th style={{ minWidth: 210 }}>Nama Obat *</th>
+                <th style={{ minWidth: 120 }}>No. Batch *</th>
+                <th style={{ minWidth: 140 }}>Tanggal Expiry *</th>
+                <th style={{ textAlign: "right", minWidth: 105 }}>
+                  Jml Dokumen
+                </th>
+                <th style={{ textAlign: "right", minWidth: 110 }}>
+                  Jml Diterima *
+                </th>
+                <th style={{ textAlign: "right", minWidth: 120 }}>
+                  Harga Satuan
+                </th>
+                <th style={{ minWidth: 130 }}>Pabrik</th>
+                <th style={{ textAlign: "center", width: 52 }}>Hapus</th>
               </tr>
             </thead>
             <tbody>
               {loadingObat ? (
                 <tr>
                   <td colSpan={8}>
-                    <div className="empty-state">Memuat daftar obat...</div>
+                    <div className="empty-state">
+                      Memuat daftar master obat...
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -249,12 +264,12 @@ export default function FormPenerimaan() {
                     <tr key={idx}>
                       <td>
                         <select
+                          className="table-input"
                           value={it.obatId}
                           onChange={(e) =>
                             updateItem(idx, "obatId", e.target.value)
                           }
                           disabled={submitting}
-                          style={{ width: "100%", padding: "4px 8px" }}
                         >
                           <option value="">— Pilih Obat —</option>
                           {daftarObat.map((o) => (
@@ -266,102 +281,93 @@ export default function FormPenerimaan() {
                       </td>
                       <td>
                         <input
+                          className="table-input"
                           value={it.noBatch}
                           onChange={(e) =>
                             updateItem(idx, "noBatch", e.target.value)
                           }
                           placeholder="B24..."
                           disabled={submitting}
-                          style={{ width: 100, padding: "4px 8px" }}
                         />
                       </td>
                       <td>
                         <input
                           type="date"
+                          className="table-input"
                           value={it.expiry}
                           onChange={(e) =>
                             updateItem(idx, "expiry", e.target.value)
                           }
                           disabled={submitting}
-                          style={{ padding: "4px 8px" }}
                         />
                       </td>
                       <td>
                         <input
                           type="number"
+                          className="table-input"
                           value={it.jumlahDokumen}
                           onChange={(e) =>
                             updateItem(idx, "jumlahDokumen", e.target.value)
                           }
                           disabled={submitting}
-                          style={{
-                            width: 80,
-                            padding: "4px 8px",
-                            textAlign: "right",
-                          }}
+                          style={{ textAlign: "right" }}
                         />
                       </td>
                       <td>
                         <input
                           type="number"
+                          className={`table-input ${selisih !== 0 ? "warn" : ""}`}
                           value={it.jumlahDiterima}
                           onChange={(e) =>
                             updateItem(idx, "jumlahDiterima", e.target.value)
                           }
                           disabled={submitting}
-                          style={{
-                            width: 80,
-                            padding: "4px 8px",
-                            textAlign: "right",
-                            borderColor:
-                              selisih !== 0
-                                ? "var(--warning)"
-                                : "var(--gray-300)",
-                          }}
+                          style={{ textAlign: "right" }}
                         />
                         {selisih !== 0 && (
                           <div
                             style={{
-                              fontSize: 10,
+                              fontSize: 10.5,
+                              fontWeight: 700,
                               color: "var(--warning)",
                               textAlign: "right",
+                              marginTop: 2,
                             }}
                           >
-                            {selisih > 0 ? `+${selisih}` : selisih}
+                            Selisih: {selisih > 0 ? `+${selisih}` : selisih}
                           </div>
                         )}
                       </td>
                       <td>
                         <input
                           type="number"
+                          className="table-input"
                           value={it.hargaSatuan}
                           onChange={(e) =>
                             updateItem(idx, "hargaSatuan", e.target.value)
                           }
                           disabled={submitting}
-                          style={{
-                            width: 100,
-                            padding: "4px 8px",
-                            textAlign: "right",
-                          }}
+                          style={{ textAlign: "right" }}
                         />
                       </td>
                       <td>
                         <input
+                          className="table-input"
                           value={it.pabrik}
                           onChange={(e) =>
                             updateItem(idx, "pabrik", e.target.value)
                           }
-                          placeholder="Pabrik"
+                          placeholder="Nama pabrik"
                           disabled={submitting}
-                          style={{ width: 120, padding: "4px 8px" }}
                         />
                       </td>
-                      <td>
+                      <td style={{ textAlign: "center" }}>
                         <button
+                          type="button"
                           className="btn btn-sm btn-danger"
                           onClick={() => removeItem(idx)}
                           disabled={form.items.length === 1 || submitting}
+                          title="Hapus baris"
                         >
                           ×
                         </button>
@@ -374,27 +380,21 @@ export default function FormPenerimaan() {
           </table>
         </div>
 
-        <div
-          style={{
-            marginTop: 16,
-            padding: 12,
-            background: "var(--gray-50)",
-            borderRadius: 8,
-            display: "flex",
-            justifyContent: "space-between",
-            fontSize: 13,
-          }}
-        >
+        <div className="summary-strip">
           <div>
-            <strong>Total Dokumen:</strong>{" "}
-            {totalDokumen.toLocaleString("id-ID")}
+            <span style={{ color: "var(--gray-500)" }}>
+              Total Kuantitas Dokumen:
+            </span>{" "}
+            <strong>{totalDokumen.toLocaleString("id-ID")} unit</strong>
           </div>
           <div>
-            <strong>Total Diterima:</strong>{" "}
-            {totalDiterima.toLocaleString("id-ID")}
+            <span style={{ color: "var(--gray-500)" }}>
+              Total Kuantitas Diterima:
+            </span>{" "}
+            <strong>{totalDiterima.toLocaleString("id-ID")} unit</strong>
           </div>
           <div>
-            <strong>Prediksi Status:</strong>{" "}
+            <span style={{ color: "var(--gray-500)" }}>Status Otomatis:</span>{" "}
             <span
               className={`badge ${prediksiStatus === "Selesai" ? "badge-success" : "badge-warning"}`}
             >
@@ -404,7 +404,7 @@ export default function FormPenerimaan() {
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+      <div className="form-actions">
         <button
           className="btn"
           onClick={() => navigate("/operator/penerimaan")}
@@ -417,7 +417,7 @@ export default function FormPenerimaan() {
           onClick={handleSave}
           disabled={submitting}
         >
-          {submitting ? "Menyimpan..." : "Simpan Penerimaan"}
+          {submitting ? "Menyimpan Dokumen..." : "Simpan Penerimaan"}
         </button>
       </div>
     </>

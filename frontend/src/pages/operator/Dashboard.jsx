@@ -18,7 +18,6 @@ const NAMA_BULAN = [
   "Nov",
   "Des",
 ];
-
 const NAMA_BULAN_LENGKAP = [
   "Januari",
   "Februari",
@@ -51,7 +50,6 @@ const isSameMonth = (tanggal, bulan, tahun) => {
   return ym ? ym.month === bulan && ym.year === tahun : false;
 };
 
-// Helper Expiry seragam (ambang 180 & 240 hari, berbasis tanggal lokal)
 const getExpiryInfo = (expiryDate) => {
   if (!expiryDate) {
     return {
@@ -67,30 +65,27 @@ const getExpiryInfo = (expiryDate) => {
   today.setHours(0, 0, 0, 0);
 
   const d = Math.ceil((expDate - today) / 86400000);
-  if (d < 0) {
+  if (d < 0)
     return {
       status: "expired",
       label: "Kedaluwarsa",
       color: "danger",
       badgeClass: "badge-danger",
     };
-  }
-  if (d <= 180) {
+  if (d <= 180)
     return {
       status: "normal",
       label: `${d} Hari`,
       color: "danger",
       badgeClass: "badge-danger",
     };
-  }
-  if (d <= 240) {
+  if (d <= 240)
     return {
       status: "normal",
       label: `${d} Hari`,
       color: "warning",
       badgeClass: "badge-warning",
     };
-  }
   return {
     status: "normal",
     label: `${d} Hari`,
@@ -119,7 +114,6 @@ export default function Dashboard() {
   const [dataSBBK, setDataSBBK] = useState([]);
   const [dataTransaksi, setDataTransaksi] = useState([]);
 
-  // State interaksi diagram tren mutasi
   const [chartJenisFilter, setChartJenisFilter] = useState("Semua");
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState(null);
 
@@ -154,10 +148,9 @@ export default function Dashboard() {
         setDataSBBK(Array.isArray(resSBBK) ? resSBBK : []);
         setDataTransaksi(Array.isArray(resTransaksi) ? resTransaksi : []);
       } catch (err) {
-        console.error("[OperatorDashboard] Gagal memuat data dashboard:", err);
+        console.error("[OperatorDashboard] Gagal memuat data beranda:", err);
         setErrorMsg(
-          err?.message ||
-            "Gagal memuat data dashboard. Periksa koneksi backend.",
+          err?.message || "Gagal memuat data beranda. Periksa koneksi backend.",
         );
       } finally {
         setLoading(false);
@@ -167,7 +160,6 @@ export default function Dashboard() {
     fetchAllData();
   }, []);
 
-  // Peta obatId -> objek Obat untuk pencocokan jenis (Buffer / Program)
   const obatMap = useMemo(() => {
     const map = {};
     dataObat.forEach((o) => {
@@ -176,7 +168,6 @@ export default function Dashboard() {
     return map;
   }, [dataObat]);
 
-  // Batch aktif (belum dimusnahkan & stok > 0) beserta info expiry
   const activeBatches = useMemo(
     () =>
       dataBatch
@@ -189,7 +180,6 @@ export default function Dashboard() {
     [dataBatch, obatMap],
   );
 
-  // KARTU 1: Obat Buffer (Jumlah macam terdaftar + batch hampir/sudah kedaluwarsa)
   const statBuffer = useMemo(() => {
     const macam = dataObat.filter((o) => o.jenis === "Buffer").length;
     const batches = activeBatches.filter((b) => b.jenisObat === "Buffer");
@@ -200,7 +190,6 @@ export default function Dashboard() {
     return { macam, totalExp: sudahExp + hampirExp, sudahExp, hampirExp };
   }, [dataObat, activeBatches]);
 
-  // KARTU 2: Obat Program (Jumlah macam terdaftar + batch hampir/sudah kedaluwarsa)
   const statProgram = useMemo(() => {
     const macam = dataObat.filter((o) => o.jenis === "Program").length;
     const batches = activeBatches.filter((b) => b.jenisObat === "Program");
@@ -211,7 +200,6 @@ export default function Dashboard() {
     return { macam, totalExp: sudahExp + hampirExp, sudahExp, hampirExp };
   }, [dataObat, activeBatches]);
 
-  // KARTU 3: Jumlah IFK Kab/Kota (akun aktif dengan role Kab/Kota pada tabel Users)
   const jumlahIfkAktif = useMemo(
     () =>
       dataUsers.filter(
@@ -222,7 +210,6 @@ export default function Dashboard() {
     [dataUsers],
   );
 
-  // KARTU 4: Jumlah Penerimaan Bulan Berjalan (status selesai/terkonfirmasi)
   const jumlahPenerimaanBulanIni = useMemo(
     () =>
       dataPenerimaan.filter(
@@ -233,7 +220,6 @@ export default function Dashboard() {
     [dataPenerimaan, currentMonth, currentYear],
   );
 
-  // KARTU 5: Jumlah Permintaan Bulan Berjalan (status selesai)
   const jumlahPermintaanSelesaiBulanIni = useMemo(
     () =>
       dataPermintaan.filter(
@@ -244,7 +230,6 @@ export default function Dashboard() {
     [dataPermintaan, currentMonth, currentYear],
   );
 
-  // KARTU 6: Jumlah Distribusi Bulan Berjalan (SBBK status terbit)
   const jumlahDistribusiBulanIni = useMemo(
     () =>
       dataSBBK.filter(
@@ -255,7 +240,6 @@ export default function Dashboard() {
     [dataSBBK, currentMonth, currentYear],
   );
 
-  // Data Diagram Opsi 1: Tren Penerimaan vs Distribusi per Bulan Tahun Berjalan
   const monthlyTrend = useMemo(() => {
     const buckets = Array.from({ length: 12 }, (_, idx) => ({
       monthIdx: idx,
@@ -276,11 +260,8 @@ export default function Dashboard() {
       const bucket = buckets[ym.month - 1];
       if (!bucket) return;
 
-      if (t.jenis === "Penerimaan") {
-        bucket.masuk += Number(t.masuk || 0);
-      } else if (t.jenis === "SBBK") {
-        bucket.keluar += Number(t.keluar || 0);
-      }
+      if (t.jenis === "Penerimaan") bucket.masuk += Number(t.masuk || 0);
+      else if (t.jenis === "SBBK") bucket.keluar += Number(t.keluar || 0);
     });
 
     const maxVal = Math.max(
@@ -293,12 +274,10 @@ export default function Dashboard() {
     return { buckets, maxVal, totalMasukTahun, totalKeluarTahun };
   }, [dataTransaksi, currentYear, chartJenisFilter, obatMap]);
 
-  // Panel Peringatan & Tabel Pemantauan
   const permintaanPending = useMemo(
     () => dataPermintaan.filter((p) => p.status === "pending").length,
     [dataPermintaan],
   );
-
   const expiredBatches = useMemo(
     () => activeBatches.filter((b) => b.exp.status === "expired"),
     [activeBatches],
@@ -311,9 +290,8 @@ export default function Dashboard() {
     const totalPerObat = {};
     usableBatches.forEach((b) => {
       const oId = b.obatId ?? b.obat?.id;
-      if (oId != null) {
+      if (oId != null)
         totalPerObat[oId] = (totalPerObat[oId] || 0) + Number(b.stok || 0);
-      }
     });
 
     return usableBatches
@@ -361,7 +339,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data dashboard...</div>
+        <div className="empty-state">Memuat data beranda operasional...</div>
       </div>
     );
   }
@@ -370,10 +348,10 @@ export default function Dashboard() {
     <>
       <div className="page-header">
         <div>
-          <h2>Dashboard Operator</h2>
+          <h2>Beranda Operasional</h2>
           <p>
-            Selamat datang, {session.nama || "Operator"} — ringkasan persediaan
-            bulan {labelBulanIni}
+            Selamat datang, <strong>{session.nama || "Operator"}</strong> —
+            ringkasan persediaan &amp; transaksi bulan {labelBulanIni}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -381,51 +359,44 @@ export default function Dashboard() {
             className="btn btn-primary"
             onClick={() => navigate("/operator/penerimaan/baru")}
           >
-            + Penerimaan
+            + Catat Penerimaan
           </button>
           <button
-            className="btn btn-primary"
-            style={{
-              background: "var(--gray-800)",
-              borderColor: "var(--gray-800)",
-            }}
+            className="btn"
             onClick={() => navigate("/operator/sbbk/baru")}
           >
-            + Distribusi
+            + Buat Distribusi SBBK
           </button>
         </div>
       </div>
 
-      {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 16 }}>
-          {errorMsg}
-        </div>
-      )}
+      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
-      {/* 6 KARTU RINGKASAN SESUAI ARAHAN DOSEN PEMBIMBING */}
+      {/* 6 KARTU RINGKASAN KPI */}
       <div
         className="stat-grid"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-          gap: 16,
-          marginBottom: 20,
-        }}
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}
       >
-        {/* 1. Obat Buffer */}
         <div
-          className="stat-card"
+          className="stat-card accent-teal clickable"
           onClick={() => navigate("/operator/stok")}
-          style={{ cursor: "pointer" }}
           title="Klik untuk melihat master & stok obat"
         >
           <div className="label">Obat Buffer</div>
-          <div className="value" style={{ color: "var(--primary, #2563eb)" }}>
+          <div className="value" style={{ color: "var(--primary)" }}>
             {statBuffer.macam}{" "}
-            <span style={{ fontSize: 14, fontWeight: 500 }}>Macam</span>
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "var(--gray-500)",
+              }}
+            >
+              Macam
+            </span>
           </div>
-          <div className="desc" style={{ marginTop: 4 }}>
-            Hampir/Sudah Kedaluwarsa:{" "}
+          <div className="desc">
+            Risiko Expiry:{" "}
             <strong
               style={{
                 color: statBuffer.totalExp > 0 ? "var(--danger)" : "inherit",
@@ -437,20 +408,26 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 2. Obat Program */}
         <div
-          className="stat-card"
+          className="stat-card accent-blue clickable"
           onClick={() => navigate("/operator/stok")}
-          style={{ cursor: "pointer" }}
           title="Klik untuk melihat master & stok obat"
         >
           <div className="label">Obat Program</div>
-          <div className="value" style={{ color: "var(--info, #0284c7)" }}>
+          <div className="value" style={{ color: "var(--info)" }}>
             {statProgram.macam}{" "}
-            <span style={{ fontSize: 14, fontWeight: 500 }}>Macam</span>
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                color: "var(--gray-500)",
+              }}
+            >
+              Macam
+            </span>
           </div>
-          <div className="desc" style={{ marginTop: 4 }}>
-            Hampir/Sudah Kedaluwarsa:{" "}
+          <div className="desc">
+            Risiko Expiry:{" "}
             <strong
               style={{
                 color: statProgram.totalExp > 0 ? "var(--danger)" : "inherit",
@@ -462,154 +439,124 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 3. Jumlah IFK Kab/Kota */}
-        <div className="stat-card">
-          <div className="label">Jumlah IFK Kab/Kota</div>
+        <div className="stat-card accent-slate">
+          <div className="label">IFK Kab/Kota Aktif</div>
           <div className="value">{jumlahIfkAktif}</div>
-          <div className="desc">
-            IFK Kab/Kota yang memiliki akun berstatus aktif
-          </div>
+          <div className="desc">Instansi Kab/Kota dengan akun aktif</div>
         </div>
 
-        {/* 4. Jumlah Penerimaan (Bulan Berjalan - Selesai) */}
         <div
-          className="stat-card"
+          className="stat-card accent-green clickable"
           onClick={() => navigate("/operator/penerimaan")}
-          style={{ cursor: "pointer" }}
           title="Klik untuk membuka daftar penerimaan"
         >
-          <div className="label">Jumlah Penerimaan</div>
-          <div className="value" style={{ color: "var(--success, #16a34a)" }}>
+          <div className="label">Penerimaan Bulan Ini</div>
+          <div className="value" style={{ color: "var(--success)" }}>
             {jumlahPenerimaanBulanIni}
           </div>
-          <div className="desc">status selesai — bulan {labelBulanIni}</div>
+          <div className="desc">Status selesai — {labelBulanIni}</div>
         </div>
 
-        {/* 5. Jumlah Permintaan (Bulan Berjalan - Selesai) */}
         <div
-          className="stat-card"
+          className="stat-card accent-amber clickable"
           onClick={() => navigate("/operator/permintaan")}
-          style={{ cursor: "pointer" }}
           title="Klik untuk membuka daftar permintaan"
         >
-          <div className="label">Jumlah Permintaan</div>
-          <div className="value" style={{ color: "var(--warning, #d97706)" }}>
+          <div className="label">Permintaan Terlayani</div>
+          <div className="value" style={{ color: "var(--warning)" }}>
             {jumlahPermintaanSelesaiBulanIni}
           </div>
-          <div className="desc">status selesai — bulan {labelBulanIni}</div>
+          <div className="desc">Status selesai — {labelBulanIni}</div>
         </div>
 
-        {/* 6. Jumlah Distribusi (Bulan Berjalan - Terbit) */}
         <div
-          className="stat-card"
+          className="stat-card accent-teal clickable"
           onClick={() => navigate("/operator/sbbk")}
-          style={{ cursor: "pointer" }}
           title="Klik untuk membuka daftar distribusi SBBK"
         >
-          <div className="label">Jumlah Distribusi</div>
-          <div className="value" style={{ color: "var(--gray-800, #1f2937)" }}>
-            {jumlahDistribusiBulanIni}
-          </div>
-          <div className="desc">SBBK terbit — bulan {labelBulanIni}</div>
+          <div className="label">Distribusi SBBK</div>
+          <div className="value">{jumlahDistribusiBulanIni}</div>
+          <div className="desc">SBBK terbit — {labelBulanIni}</div>
         </div>
       </div>
 
       {/* PANEL PERHATIAN */}
       {(permintaanPending > 0 || expiredBatches.length > 0) && (
-        <div
-          className="card"
-          style={{
-            borderLeft: "4px solid var(--danger)",
-            background: "#fef3f2",
-          }}
-        >
-          <h3 style={{ fontSize: 14, color: "var(--danger)", marginBottom: 8 }}>
-            ⚠ Perlu Perhatian
-          </h3>
-          <ul
-            style={{
-              paddingLeft: 20,
-              fontSize: 13,
-              color: "var(--gray-800)",
-              lineHeight: 1.6,
-            }}
-          >
+        <div className="alert-card">
+          <div className="alert-card-title">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+            >
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            Tindakan Prioritas Diperlukan
+          </div>
+          <ul>
             {permintaanPending > 0 && (
               <li>
                 <a
-                  href="#"
+                  href="#permintaan"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate("/operator/permintaan");
                   }}
-                  style={{
-                    color: "var(--danger)",
-                    textDecoration: "underline",
-                    cursor: "pointer",
-                  }}
                 >
-                  {permintaanPending} permintaan kab/kota berstatus pending dan
-                  belum ditindaklanjuti
-                </a>
+                  {permintaanPending} permintaan Kab/Kota berstatus pending
+                </a>{" "}
+                dan menunggu verifikasi operator.
               </li>
             )}
             {expiredBatches.length > 0 && (
               <li>
                 <a
-                  href="#"
+                  href="#karantina"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate("/operator/karantina");
                   }}
-                  style={{
-                    color: "var(--danger)",
-                    textDecoration: "underline",
-                    cursor: "pointer",
-                  }}
                 >
-                  {expiredBatches.length} batch sudah kedaluwarsa dan perlu
-                  dicatat pemusnahannya
-                </a>
+                  {expiredBatches.length} batch telah melewati tanggal
+                  kedaluwarsa
+                </a>{" "}
+                dan perlu segera diproses pemusnahannya.
               </li>
             )}
           </ul>
         </div>
       )}
 
-      {/* DIAGRAM OPSI 1: TREN PENERIMAAN VS DISTRIBUSI BULANAN */}
-      <div className="card" style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-            marginBottom: 14,
-          }}
-        >
+      {/* DIAGRAM TREN MUTASI BULANAN */}
+      <div className="card">
+        <div className="card-header">
           <div>
-            <h3 style={{ fontSize: 15, marginBottom: 2 }}>
-              Tren Mutasi Obat Masuk (Penerimaan) vs. Keluar (Distribusi) —
-              Tahun {currentYear}
+            <h3>
+              Tren Mutasi Obat Masuk vs. Distribusi Keluar — Tahun {currentYear}
             </h3>
-            <p style={{ fontSize: 12, color: "var(--gray-600)", margin: 0 }}>
-              Total Tahun {currentYear}:{" "}
-              <strong style={{ color: "#16a34a" }}>
+            <p>
+              Akumulasi {currentYear}:{" "}
+              <strong style={{ color: "var(--success)" }}>
                 +{fmt(monthlyTrend.totalMasukTahun)} unit masuk
               </strong>{" "}
-              |{" "}
-              <strong style={{ color: "#2563eb" }}>
+              ·{" "}
+              <strong style={{ color: "var(--info)" }}>
                 -{fmt(monthlyTrend.totalKeluarTahun)} unit distribusi
               </strong>
             </p>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div className="segmented-group">
             {["Semua", "Buffer", "Program"].map((jenis) => (
               <button
                 key={jenis}
-                className={`btn btn-sm ${chartJenisFilter === jenis ? "btn-primary" : ""}`}
+                type="button"
+                className={`segmented-btn ${chartJenisFilter === jenis ? "active" : ""}`}
                 onClick={() => setChartJenisFilter(jenis)}
               >
                 {jenis === "Semua" ? "Semua Obat" : `Obat ${jenis}`}
@@ -618,7 +565,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Legenda & Tooltip Aktif */}
+        {/* Legenda & Hover Info */}
         <div
           style={{
             display: "flex",
@@ -627,64 +574,74 @@ export default function Dashboard() {
             flexWrap: "wrap",
             gap: 8,
             fontSize: 12,
-            marginBottom: 10,
-            padding: "6px 10px",
-            background: "var(--gray-50, #f9fafb)",
-            borderRadius: 6,
+            marginBottom: 12,
+            padding: "8px 12px",
+            background: "var(--gray-50)",
+            border: "1px solid var(--gray-200)",
+            borderRadius: 8,
           }}
         >
-          <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ display: "flex", gap: 18 }}>
             <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontWeight: 500,
+              }}
             >
               <span
                 style={{
-                  width: 12,
-                  height: 12,
+                  width: 10,
+                  height: 10,
                   borderRadius: 3,
-                  background: "#16a34a",
+                  background: "#059669",
                   display: "inline-block",
                 }}
               />
               Obat Masuk (Penerimaan Selesai)
             </span>
             <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontWeight: 500,
+              }}
             >
               <span
                 style={{
-                  width: 12,
-                  height: 12,
+                  width: 10,
+                  height: 10,
                   borderRadius: 3,
-                  background: "#2563eb",
+                  background: "#0284c7",
                   display: "inline-block",
                 }}
               />
-              Obat Keluar (Distribusi SBBK Terbit)
+              Obat Keluar (SBBK Terbit)
             </span>
           </div>
 
-          <div style={{ color: "var(--gray-700)", fontWeight: 500 }}>
+          <div style={{ color: "var(--gray-700)", fontWeight: 600 }}>
             {hoveredMonthIdx !== null ? (
               <>
                 {monthlyTrend.buckets[hoveredMonthIdx].fullLabel} {currentYear}:{" "}
-                <span style={{ color: "#16a34a" }}>
+                <span style={{ color: "var(--success)" }}>
                   Masuk {fmt(monthlyTrend.buckets[hoveredMonthIdx].masuk)}
                 </span>{" "}
-                •{" "}
-                <span style={{ color: "#2563eb" }}>
+                ·{" "}
+                <span style={{ color: "var(--info)" }}>
                   Keluar {fmt(monthlyTrend.buckets[hoveredMonthIdx].keluar)}
                 </span>
               </>
             ) : (
-              <span style={{ color: "var(--gray-500)" }}>
-                Arahkan kursor ke batang bulan untuk melihat rincian unit
+              <span style={{ color: "var(--gray-400)", fontWeight: 500 }}>
+                Sorot batang bulan untuk melihat rincian jumlah unit
               </span>
             )}
           </div>
         </div>
 
-        {/* SVG Grouped Bar Chart */}
         <div style={{ width: "100%", overflowX: "auto" }}>
           <svg
             viewBox="0 0 840 240"
@@ -697,7 +654,6 @@ export default function Dashboard() {
             role="img"
             aria-label="Grafik Batang Penerimaan dan Distribusi Obat per Bulan"
           >
-            {/* Garis Grid Horizontal (0%, 25%, 50%, 75%, 100%) */}
             {[0, 0.25, 0.5, 0.75, 1].map((ratio, i) => {
               const y = 190 - ratio * 160;
               const val = Math.round(monthlyTrend.maxVal * ratio);
@@ -708,7 +664,7 @@ export default function Dashboard() {
                     y1={y}
                     x2="825"
                     y2={y}
-                    stroke="#e5e7eb"
+                    stroke="#e2e8f0"
                     strokeDasharray={ratio === 0 ? "0" : "3 3"}
                   />
                   <text
@@ -716,7 +672,7 @@ export default function Dashboard() {
                     y={y + 4}
                     textAnchor="end"
                     fontSize="10"
-                    fill="#6b7280"
+                    fill="#64748b"
                   >
                     {fmt(val)}
                   </text>
@@ -724,7 +680,6 @@ export default function Dashboard() {
               );
             })}
 
-            {/* Batang per Bulan */}
             {monthlyTrend.buckets.map((b, idx) => {
               const groupWidth = 63;
               const groupX = 64 + idx * groupWidth;
@@ -742,50 +697,43 @@ export default function Dashboard() {
                   onMouseLeave={() => setHoveredMonthIdx(null)}
                   style={{ cursor: "pointer" }}
                 >
-                  {/* Sorotan kolom bulan */}
                   <rect
                     x={groupX - 4}
                     y="24"
                     width={barW * 2 + 12}
                     height="166"
-                    rx="4"
+                    rx="6"
                     fill={
                       isHovered
-                        ? "#f3f4f6"
+                        ? "#f1f5f9"
                         : isCurrent
-                          ? "#eff6ff"
+                          ? "#f0fdfa"
                           : "transparent"
                     }
                   />
-
-                  {/* Batang Masuk */}
                   <rect
                     x={groupX}
                     y={190 - hMasuk}
                     width={barW}
                     height={Math.max(hMasuk, b.masuk > 0 ? 3 : 0)}
                     rx="3"
-                    fill="#16a34a"
+                    fill="#059669"
                   />
-
-                  {/* Batang Keluar */}
                   <rect
                     x={groupX + barW + 4}
                     y={190 - hKeluar}
                     width={barW}
                     height={Math.max(hKeluar, b.keluar > 0 ? 3 : 0)}
                     rx="3"
-                    fill="#2563eb"
+                    fill="#0284c7"
                   />
-
-                  {/* Label Bulan */}
                   <text
                     x={groupX + barW + 2}
-                    y="208"
+                    y="209"
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight={isCurrent || isHovered ? "700" : "500"}
-                    fill={isCurrent ? "#1d4ed8" : "#374151"}
+                    fill={isCurrent ? "#0f766e" : "#475569"}
                   >
                     {b.label}
                   </text>
@@ -797,30 +745,18 @@ export default function Dashboard() {
       </div>
 
       {/* 2 TABEL SIDE BY SIDE */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
-          gap: "20px",
-          marginBottom: "20px",
-        }}
-      >
-        {/* Tabel Stok Menipis */}
+      <div className="dashboard-split">
         <div className="card" style={{ margin: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 12,
-            }}
-          >
-            <h3 style={{ fontSize: 15 }}>Stok Yang Dibawah Minimum</h3>
+          <div className="card-header">
+            <div>
+              <h3>Stok di Bawah Batas Minimum</h3>
+              <p>Batch aktif dengan total stok obat di bawah ambang aman</p>
+            </div>
             <button
               className="btn btn-sm"
               onClick={() => navigate("/operator/stok")}
             >
-              Lihat Semua
+              Semua Stok
             </button>
           </div>
           <div className="table-wrap">
@@ -830,27 +766,27 @@ export default function Dashboard() {
                   <th>Obat</th>
                   <th>Batch</th>
                   <th style={{ textAlign: "right" }}>Sisa Stok</th>
-                  <th>Aksi</th>
+                  <th style={{ textAlign: "right" }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {stokMenipisPreview.length === 0 ? (
                   <tr>
                     <td colSpan={4}>
-                      <div className="empty-state" style={{ padding: 20 }}>
-                        Tidak ada stok menipis.
+                      <div className="empty-state" style={{ padding: 24 }}>
+                        Seluruh stok obat berada di atas batas minimum.
                       </div>
                     </td>
                   </tr>
                 ) : (
                   stokMenipisPreview.map((b) => (
                     <tr key={b.id}>
-                      <td style={{ fontSize: 12 }}>
-                        <strong>
+                      <td>
+                        <div className="cell-title">
                           {b.obat?.nama || obatMap[b.obatId]?.nama}
-                        </strong>
-                        <div style={{ fontSize: 11, color: "var(--gray-500)" }}>
-                          Total Obat: {fmt(b.totalStokObat)} / Min:{" "}
+                        </div>
+                        <div className="cell-sub">
+                          Total: {fmt(b.totalStokObat)} / Min:{" "}
                           {fmt(
                             b.obat?.stokMin ??
                               obatMap[b.obatId]?.stokMin ??
@@ -858,16 +794,16 @@ export default function Dashboard() {
                           )}
                         </div>
                       </td>
-                      <td style={{ fontSize: 12 }}>
+                      <td>
                         <code>{b.noBatch}</code>
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="num-col">
                         <span className="badge badge-warning">
                           {fmt(b.stok)}{" "}
                           {b.obat?.satuan || obatMap[b.obatId]?.satuan}
                         </span>
                       </td>
-                      <td>
+                      <td className="num-col">
                         <button
                           className="btn btn-sm"
                           onClick={() =>
@@ -876,7 +812,7 @@ export default function Dashboard() {
                             )
                           }
                         >
-                          Re-stok
+                          Sesuaikan
                         </button>
                       </td>
                     </tr>
@@ -887,17 +823,12 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Tabel Mendekati Kedaluwarsa */}
         <div className="card" style={{ margin: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 12,
-            }}
-          >
-            <h3 style={{ fontSize: 15 }}>Mendekati Kedaluwarsa</h3>
+          <div className="card-header">
+            <div>
+              <h3>Mendekati Tanggal Kedaluwarsa</h3>
+              <p>Prioritas pengeluaran FEFO (≤ 8 bulan sebelum kedaluwarsa)</p>
+            </div>
             <button
               className="btn btn-sm"
               onClick={() => navigate("/operator/karantina")}
@@ -909,40 +840,41 @@ export default function Dashboard() {
             <table>
               <thead>
                 <tr>
-                  <th>Obat</th>
+                  <th>Obat &amp; Batch</th>
                   <th>Expiry</th>
-                  <th style={{ textAlign: "right" }}>Sisa Hari</th>
-                  <th>Aksi</th>
+                  <th style={{ textAlign: "right" }}>Sisa Waktu</th>
+                  <th style={{ textAlign: "right" }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {mendekatiExpiryPreview.length === 0 ? (
                   <tr>
                     <td colSpan={4}>
-                      <div className="empty-state" style={{ padding: 20 }}>
-                        Tidak ada obat mendekati kedaluwarsa.
+                      <div className="empty-state" style={{ padding: 24 }}>
+                        Tidak ada batch yang mendekati kedaluwarsa.
                       </div>
                     </td>
                   </tr>
                 ) : (
                   mendekatiExpiryPreview.map((b) => (
                     <tr key={b.id}>
-                      <td style={{ fontSize: 12 }}>
-                        <strong>
+                      <td>
+                        <div className="cell-title">
                           {b.obat?.nama || obatMap[b.obatId]?.nama}
-                        </strong>
-                        <br />
-                        <code style={{ fontSize: 11 }}>{b.noBatch}</code>
+                        </div>
+                        <div className="cell-sub">
+                          <code>{b.noBatch}</code>
+                        </div>
                       </td>
-                      <td style={{ fontSize: 12 }}>
+                      <td style={{ whiteSpace: "nowrap" }}>
                         {String(b.expiry).slice(0, 10)}
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td className="num-col">
                         <span className={`badge ${b.exp.badgeClass}`}>
                           {b.exp.label}
                         </span>
                       </td>
-                      <td>
+                      <td className="num-col">
                         <button
                           className="btn btn-sm"
                           onClick={() => navigate("/operator/sbbk/baru")}
@@ -961,44 +893,38 @@ export default function Dashboard() {
 
       {/* AKTIVITAS TERAKHIR */}
       <div className="card">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <h3 style={{ fontSize: 15 }}>
-            Aktivitas Transaksi Bulan Ini ({labelBulanIni})
-          </h3>
+        <div className="card-header">
+          <div>
+            <h3>Aktivitas Transaksi Terbaru ({labelBulanIni})</h3>
+            <p>5 mutasi kartu stok terakhir pada bulan berjalan</p>
+          </div>
           <button
             className="btn btn-sm"
             onClick={() => navigate("/operator/riwayat-transaksi")}
           >
-            Buka Riwayat
+            Riwayat Lengkap
           </button>
         </div>
         {aktivitasBulanIni.length === 0 ? (
-          <div className="empty-state" style={{ padding: 20 }}>
-            Belum ada transaksi bulan ini.
+          <div className="empty-state" style={{ padding: 24 }}>
+            Belum ada transaksi tercatat bulan ini.
           </div>
         ) : (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Waktu</th>
+                  <th>Tanggal</th>
                   <th>Jenis</th>
                   <th>Referensi</th>
                   <th>Obat</th>
-                  <th style={{ textAlign: "right" }}>Mutasi</th>
+                  <th style={{ textAlign: "right" }}>Mutasi Unit</th>
                 </tr>
               </thead>
               <tbody>
                 {aktivitasBulanIni.map((r) => (
                   <tr key={r.id}>
-                    <td style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                    <td style={{ whiteSpace: "nowrap" }}>
                       {String(r.tanggal).slice(0, 10)}
                     </td>
                     <td>
@@ -1017,16 +943,16 @@ export default function Dashboard() {
                     <td>
                       <code>{r.referensi}</code>
                     </td>
-                    <td style={{ fontSize: 12 }}>
+                    <td className="cell-title">
                       {r.obat?.nama ||
                         obatMap[r.obatId]?.nama ||
                         r.batch?.obat?.nama ||
                         "-"}
                     </td>
                     <td
+                      className="num-col"
                       style={{
-                        textAlign: "right",
-                        fontWeight: "bold",
+                        fontWeight: 700,
                         color: r.masuk > 0 ? "var(--success)" : "var(--danger)",
                       }}
                     >
