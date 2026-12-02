@@ -4,7 +4,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { User } = require("./models"); // Panggil model User
+const { User, AuditTrail } = require("./models");
 
 const app = express();
 
@@ -20,6 +20,7 @@ const penerimaanRoutes = require("./routes/penerimaanRoutes");
 const penyesuaianRoutes = require("./routes/penyesuaianRoutes");
 const transaksiRoutes = require("./routes/transaksiRoutes");
 const userRoutes = require("./routes/userRoutes");
+const auditTrailRoutes = require("./routes/auditTrailRoutes");
 
 // Middleware
 app.use(helmet());
@@ -37,31 +38,66 @@ app.use("/api/penerimaan", penerimaanRoutes);
 app.use("/api/penyesuaian", penyesuaianRoutes);
 app.use("/api/transaksi", transaksiRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/audit-trail", auditTrailRoutes);
 
 // Endpoint Health Check
 app.get("/api/health", (req, res) => {
   res.json({ status: "OK", message: "Backend Inventori Obat berjalan!" });
 });
 
-// Endpoint Login
+// Helper ambil IP klien
+const getClientIp = (req) => {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return req.socket?.remoteAddress || req.ip || "-";
+};
+
+// Endpoint Login (dengan pencatatan AuditTrail)
 app.post("/api/auth/login", async (req, res) => {
+  const clientIp = getClientIp(req);
+  const rawUsername = (req.body?.username || "").trim();
+
   try {
-    const { username, password } = req.body;
+    const { password } = req.body;
 
     // 1. Cari user
-    const user = await User.findOne({ where: { username } });
+    const user = await User.findOne({ where: { username: rawUsername } });
     if (!user) {
+      await AuditTrail.create({
+        userId: null,
+        modul: "Autentikasi",
+        aksi: "LOGIN_GAGAL",
+        entitas: rawUsername || "(kosong)",
+        alasan: `Username tidak ditemukan | IP: ${clientIp}`,
+      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+
       return res.status(401).json({ message: "Username atau password salah" });
     }
 
     // 2. Cek status
     if (user.status === "Nonaktif") {
+      await AuditTrail.create({
+        userId: user.id,
+        modul: "Autentikasi",
+        aksi: "LOGIN_DITOLAK",
+        entitas: user.username,
+        alasan: `Akun nonaktif mencoba masuk | IP: ${clientIp}`,
+      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+
       return res.status(403).json({ message: "Akun Anda nonaktif" });
     }
 
     // 3. Cek password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      await AuditTrail.create({
+        userId: user.id,
+        modul: "Autentikasi",
+        aksi: "LOGIN_GAGAL",
+        entitas: user.username,
+        alasan: `Password salah | IP: ${clientIp}`,
+      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+
       return res.status(401).json({ message: "Username atau password salah" });
     }
 
@@ -72,7 +108,16 @@ app.post("/api/auth/login", async (req, res) => {
       { expiresIn: process.env.JWT_EXPIRES_IN },
     );
 
-    // 5. Kirim respon (tanpa password)
+    // 5. Catat login berhasil
+    await AuditTrail.create({
+      userId: user.id,
+      modul: "Autentikasi",
+      aksi: "LOGIN_BERHASIL",
+      entitas: user.username,
+      alasan: `Login berhasil (${user.role}) | IP: ${clientIp}`,
+    }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+
+    // 6. Kirim respon (tanpa password)
     res.json({
       message: "Login berhasil",
       token,
@@ -85,7 +130,7 @@ app.post("/api/auth/login", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
+    console.error("[POST /api/auth/login] Error:", error);
     res.status(500).json({ message: "Terjadi kesalahan pada server" });
   }
 });

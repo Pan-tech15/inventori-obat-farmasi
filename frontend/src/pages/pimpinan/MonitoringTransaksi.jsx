@@ -1,10 +1,5 @@
-import { useState } from "react";
-import {
-  mockPenerimaan,
-  getAllSBBK,
-  getAllOpnames,
-  getAllAdjustments,
-} from "../../data/mockOperator";
+import { useState, useEffect, useMemo } from "react";
+import { api } from "../../api/client";
 import { exportCSV, exportPDFViaPrint } from "../../utils/export";
 import LegendaTabel from "../../components/LegendaTabel";
 
@@ -28,17 +23,85 @@ export default function MonitoringTransaksi() {
   const [tab, setTab] = useState("penerimaan");
   const [search, setSearch] = useState("");
 
+  const [penerimaanList, setPenerimaanList] = useState([]);
+  const [sbbkList, setSbbkList] = useState([]);
+  const [penyesuaianList, setPenyesuaianList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        const [resPenerimaan, resSbbk, resPenyesuaian] = await Promise.all([
+          api.get("/penerimaan"),
+          api.get("/sbbk"),
+          api.get("/penyesuaian"),
+        ]);
+        setPenerimaanList(Array.isArray(resPenerimaan) ? resPenerimaan : []);
+        setSbbkList(Array.isArray(resSbbk) ? resSbbk : []);
+        setPenyesuaianList(Array.isArray(resPenyesuaian) ? resPenyesuaian : []);
+      } catch (err) {
+        console.error("[MonitoringTransaksi] Gagal memuat data:", err);
+        setErrorMsg(err.message || "Gagal memuat data monitoring transaksi.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAll();
+  }, []);
+
+  // Flatten opname items
+  const opnameItems = useMemo(() => {
+    return penyesuaianList
+      .filter((p) => p.tipe === "opname")
+      .flatMap((so) =>
+        (so.items || []).map((it) => ({
+          id: `${so.id}-${it.id}`,
+          nomor: so.nomor,
+          tanggal: String(so.tanggal || "-").slice(0, 10),
+          catatan: so.catatan || "-",
+          namaObat: it.batch?.obat?.nama || "-",
+          noBatch: it.batch?.noBatch || "-",
+          stokSistem: Number(it.stokSistem || 0),
+          stokFisik: Number(it.stokFisik || 0),
+          selisih: Number(it.selisih || 0),
+          kategoriAlasan: it.kategoriAlasan || "-",
+          alasan: it.alasan || "-",
+        })),
+      );
+  }, [penyesuaianList]);
+
+  // Flatten manual adjustment items
+  const adjustmentItems = useMemo(() => {
+    return penyesuaianList
+      .filter((p) => p.tipe === "manual")
+      .flatMap((doc) =>
+        (doc.items || []).map((it) => ({
+          id: `${doc.id}-${it.id}`,
+          tanggal: String(doc.tanggal || "-").slice(0, 10),
+          referensi: doc.nomor,
+          namaObat: it.batch?.obat?.nama || "-",
+          noBatch: it.batch?.noBatch || "-",
+          selisih: Number(it.selisih || 0),
+          kategoriAlasan: it.kategoriAlasan || "-",
+          alasan: it.alasan || doc.catatan || "-",
+        })),
+      );
+  }, [penyesuaianList]);
+
   const handleExportCSV = () => {
+    const q = search.toLowerCase();
     if (tab === "penerimaan") {
-      const rows = mockPenerimaan.filter((r) => {
-        if (!search) return true;
-        const q = search.toLowerCase();
-        return (
-          r.noSPB.toLowerCase().includes(q) ||
-          r.noSBBK.toLowerCase().includes(q) ||
-          r.asal.toLowerCase().includes(q)
-        );
-      });
+      const rows = penerimaanList.filter(
+        (r) =>
+          !q ||
+          (r.noSPB || "").toLowerCase().includes(q) ||
+          (r.noSBBK || "").toLowerCase().includes(q) ||
+          (r.asal || "").toLowerCase().includes(q),
+      );
       exportCSV(
         `Monitoring_Penerimaan_${new Date().toLocaleDateString("en-CA")}.csv`,
         [
@@ -52,115 +115,109 @@ export default function MonitoringTransaksi() {
           "Catatan",
         ],
         rows.map((r) => [
-          r.tanggal,
-          r.noSPB,
-          r.noSBBK,
-          r.asal,
-          r.sumberAnggaran,
-          r.totalItem,
+          String(r.tanggal || "").slice(0, 10),
+          r.noSPB || "-",
+          r.noSBBK || "-",
+          r.asal || "-",
+          r.sumberAnggaran || "-",
+          r.items?.length || 0,
           r.status,
           r.catatan || "-",
         ]),
       );
     } else if (tab === "sbbk") {
-      const all = getAllSBBK();
-      const rows = all.filter((r) => {
-        if (!search) return true;
-        const q = search.toLowerCase();
-        return (
-          r.nomor.toLowerCase().includes(q) || r.ifk.toLowerCase().includes(q)
-        );
-      });
+      const rows = sbbkList.filter(
+        (r) =>
+          !q ||
+          (r.nomor || "").toLowerCase().includes(q) ||
+          (r.ifk || "").toLowerCase().includes(q),
+      );
       exportCSV(
         `Monitoring_SBBK_${new Date().toLocaleDateString("en-CA")}.csv`,
         ["Nomor", "Tanggal", "IFK", "Item", "Status", "Cetak Ulang"],
         rows.map((r) => [
           r.nomor,
-          r.tanggal,
+          String(r.tanggal || "").slice(0, 10),
           r.ifk,
-          r.items?.length || r.totalItem || 0,
+          r.items?.length || 0,
           r.status,
           r.cetakUlangKe || 0,
         ]),
       );
     } else if (tab === "opname") {
-      const all = getAllOpnames().flatMap((so) =>
-        (so.items || []).map((it) => ({
-          ...it,
-          periode: so.periode,
-          tanggal: so.tanggal || "-",
-        })),
+      const rows = opnameItems.filter(
+        (r) =>
+          !q ||
+          r.nomor.toLowerCase().includes(q) ||
+          r.namaObat.toLowerCase().includes(q) ||
+          r.noBatch.toLowerCase().includes(q),
       );
-      const rows = all.filter((r) => {
-        if (!search) return true;
-        const q = search.toLowerCase();
-        return (
-          String(r.periode || "")
-            .toLowerCase()
-            .includes(q) ||
-          String(r.namaObat || "")
-            .toLowerCase()
-            .includes(q) ||
-          String(r.noBatch || "")
-            .toLowerCase()
-            .includes(q)
-        );
-      });
       exportCSV(
         `Monitoring_Variance_${new Date().toLocaleDateString("en-CA")}.csv`,
         [
-          "Periode",
+          "No Opname",
           "Tanggal",
           "Obat",
           "Batch",
           "Stok Sistem",
           "Stok Fisik",
           "Selisih",
+          "Kategori",
           "Alasan",
         ],
         rows.map((r) => [
-          r.periode,
+          r.nomor,
           r.tanggal,
           r.namaObat,
           r.noBatch,
           r.stokSistem,
           r.stokFisik,
           r.selisih,
+          r.kategoriAlasan,
           r.alasan,
         ]),
       );
     } else {
-      const all = getAllAdjustments();
-      const rows = all.filter((r) => {
-        if (!search) return true;
-        const q = search.toLowerCase();
-        return (
-          String(r.namaObat || "")
-            .toLowerCase()
-            .includes(q) ||
-          String(r.noBatch || "")
-            .toLowerCase()
-            .includes(q) ||
-          String(r.alasan || "")
-            .toLowerCase()
-            .includes(q)
-        );
-      });
+      const rows = adjustmentItems.filter(
+        (r) =>
+          !q ||
+          r.namaObat.toLowerCase().includes(q) ||
+          r.noBatch.toLowerCase().includes(q) ||
+          r.alasan.toLowerCase().includes(q),
+      );
       exportCSV(
         `Monitoring_Adjustment_${new Date().toLocaleDateString("en-CA")}.csv`,
-        ["Tanggal", "Obat", "Batch", "Jenis", "Jumlah", "Alasan", "Referensi"],
+        [
+          "Tanggal",
+          "Obat",
+          "Batch",
+          "Jenis",
+          "Jumlah",
+          "Kategori",
+          "Alasan",
+          "Referensi",
+        ],
         rows.map((r) => [
           r.tanggal,
           r.namaObat,
           r.noBatch,
-          r.jenis,
-          r.jumlah,
+          r.selisih >= 0 ? "Tambah" : "Kurang",
+          Math.abs(r.selisih),
+          r.kategoriAlasan,
           r.alasan,
           r.referensi,
         ]),
       );
     }
   };
+
+  if (loading) {
+    return (
+      <div className="card">
+        <div className="empty-state">Memuat data monitoring transaksi...</div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -181,6 +238,12 @@ export default function MonitoringTransaksi() {
           </button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+          <strong>Error:</strong> {errorMsg}
+        </div>
+      )}
 
       <div className="card">
         <div className="tabs no-print">
@@ -207,23 +270,27 @@ export default function MonitoringTransaksi() {
           />
         </div>
 
-        {tab === "penerimaan" && <TabPenerimaan search={search} />}
-        {tab === "sbbk" && <TabSBBK search={search} />}
-        {tab === "opname" && <TabOpname search={search} />}
-        {tab === "adjustment" && <TabAdjustment search={search} />}
+        {tab === "penerimaan" && (
+          <TabPenerimaan data={penerimaanList} search={search} />
+        )}
+        {tab === "sbbk" && <TabSBBK data={sbbkList} search={search} />}
+        {tab === "opname" && <TabOpname data={opnameItems} search={search} />}
+        {tab === "adjustment" && (
+          <TabAdjustment data={adjustmentItems} search={search} />
+        )}
       </div>
     </>
   );
 }
 
-function TabPenerimaan({ search }) {
+function TabPenerimaan({ data, search }) {
   const q = search.toLowerCase();
-  const rows = mockPenerimaan.filter(
+  const rows = data.filter(
     (r) =>
       !q ||
-      r.noSPB.toLowerCase().includes(q) ||
-      r.noSBBK.toLowerCase().includes(q) ||
-      r.asal.toLowerCase().includes(q),
+      (r.noSPB || "").toLowerCase().includes(q) ||
+      (r.noSBBK || "").toLowerCase().includes(q) ||
+      (r.asal || "").toLowerCase().includes(q),
   );
 
   return (
@@ -256,16 +323,18 @@ function TabPenerimaan({ search }) {
               };
               return (
                 <tr key={r.id}>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.tanggal}</td>
-                  <td>
-                    <code>{r.noSPB}</code>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {String(r.tanggal || "").slice(0, 10)}
                   </td>
                   <td>
-                    <code>{r.noSBBK}</code>
+                    <code>{r.noSPB || "-"}</code>
                   </td>
-                  <td>{r.asal}</td>
-                  <td>{r.sumberAnggaran}</td>
-                  <td style={{ textAlign: "right" }}>{r.totalItem}</td>
+                  <td>
+                    <code>{r.noSBBK || "-"}</code>
+                  </td>
+                  <td>{r.asal || "-"}</td>
+                  <td>{r.sumberAnggaran || "-"}</td>
+                  <td style={{ textAlign: "right" }}>{r.items?.length || 0}</td>
                   <td>
                     <span className={`badge ${st.cls}`}>{st.label}</span>
                   </td>
@@ -282,14 +351,13 @@ function TabPenerimaan({ search }) {
   );
 }
 
-function TabSBBK({ search }) {
-  const all = getAllSBBK();
+function TabSBBK({ data, search }) {
   const q = search.toLowerCase();
-  const rows = all.filter(
+  const rows = data.filter(
     (r) =>
       !q ||
-      r.nomor.toLowerCase().includes(q) ||
-      r.ifk.toLowerCase().includes(q),
+      (r.nomor || "").toLowerCase().includes(q) ||
+      (r.ifk || "").toLowerCase().includes(q),
   );
 
   return (
@@ -314,14 +382,16 @@ function TabSBBK({ search }) {
             </tr>
           ) : (
             rows.map((r) => {
-              const itemCount = r.items?.length || r.totalItem || 0;
+              const itemCount = r.items?.length || 0;
               const isDraft = r.status === "draft";
               return (
                 <tr key={r.id} style={isDraft ? { background: "#fffaeb" } : {}}>
                   <td>
                     <code>{r.nomor}</code>
                   </td>
-                  <td style={{ whiteSpace: "nowrap" }}>{r.tanggal}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {String(r.tanggal || "").slice(0, 10)}
+                  </td>
                   <td>{r.ifk}</td>
                   <td style={{ textAlign: "right" }}>{itemCount}</td>
                   <td>
@@ -342,27 +412,14 @@ function TabSBBK({ search }) {
   );
 }
 
-function TabOpname({ search }) {
-  const all = getAllOpnames().flatMap((so) =>
-    (so.items || []).map((it) => ({
-      ...it,
-      periode: so.periode,
-      tanggal: so.tanggal || "-",
-    })),
-  );
+function TabOpname({ data, search }) {
   const q = search.toLowerCase();
-  const rows = all.filter(
+  const rows = data.filter(
     (r) =>
       !q ||
-      String(r.periode || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(r.namaObat || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(r.noBatch || "")
-        .toLowerCase()
-        .includes(q),
+      r.nomor.toLowerCase().includes(q) ||
+      r.namaObat.toLowerCase().includes(q) ||
+      r.noBatch.toLowerCase().includes(q),
   );
 
   const totalVariance = rows.reduce((s, r) => s + r.selisih, 0);
@@ -402,7 +459,7 @@ function TabOpname({ search }) {
         <table>
           <thead>
             <tr>
-              <th>Periode</th>
+              <th>No Opname</th>
               <th>Tanggal</th>
               <th>Obat</th>
               <th>Batch</th>
@@ -417,13 +474,15 @@ function TabOpname({ search }) {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={9}>
-                  <div className="empty-state">Tidak ada variance.</div>
+                  <div className="empty-state">Tidak ada variance opname.</div>
                 </td>
               </tr>
             ) : (
-              rows.map((r, i) => (
-                <tr key={`${r.periode}-${r.noBatch}-${i}`}>
-                  <td>{r.periode}</td>
+              rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <code>{r.nomor}</code>
+                  </td>
                   <td style={{ whiteSpace: "nowrap" }}>{r.tanggal}</td>
                   <td>{r.namaObat}</td>
                   <td>
@@ -438,7 +497,7 @@ function TabOpname({ search }) {
                       {r.selisih > 0 ? `+${r.selisih}` : r.selisih}
                     </span>
                   </td>
-                  <td style={{ fontSize: 12 }}>{r.kategoriAlasan || "-"}</td>
+                  <td style={{ fontSize: 12 }}>{r.kategoriAlasan}</td>
                   <td style={{ fontSize: 12 }}>{r.alasan}</td>
                 </tr>
               ))
@@ -464,21 +523,14 @@ function TabOpname({ search }) {
   );
 }
 
-function TabAdjustment({ search }) {
-  const all = getAllAdjustments();
+function TabAdjustment({ data, search }) {
   const q = search.toLowerCase();
-  const rows = all.filter(
+  const rows = data.filter(
     (r) =>
       !q ||
-      String(r.namaObat || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(r.noBatch || "")
-        .toLowerCase()
-        .includes(q) ||
-      String(r.alasan || "")
-        .toLowerCase()
-        .includes(q),
+      r.namaObat.toLowerCase().includes(q) ||
+      r.noBatch.toLowerCase().includes(q) ||
+      r.alasan.toLowerCase().includes(q),
   );
 
   return (
@@ -513,13 +565,15 @@ function TabAdjustment({ search }) {
                 </td>
                 <td>
                   <span
-                    className={`badge ${r.jenis === "tambah" ? "badge-success" : "badge-warning"}`}
+                    className={`badge ${r.selisih >= 0 ? "badge-success" : "badge-warning"}`}
                   >
-                    {r.jenis === "tambah" ? "Tambah" : "Kurang"}
+                    {r.selisih >= 0 ? "Tambah" : "Kurang"}
                   </span>
                 </td>
-                <td style={{ textAlign: "right" }}>{fmt(r.jumlah)}</td>
-                <td style={{ fontSize: 12 }}>{r.kategoriAlasan || "-"}</td>
+                <td style={{ textAlign: "right" }}>
+                  {fmt(Math.abs(r.selisih))}
+                </td>
+                <td style={{ fontSize: 12 }}>{r.kategoriAlasan}</td>
                 <td style={{ fontSize: 12 }}>{r.alasan}</td>
                 <td>
                   <code>{r.referensi}</code>

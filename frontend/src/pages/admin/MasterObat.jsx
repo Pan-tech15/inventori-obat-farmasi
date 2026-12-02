@@ -2,6 +2,17 @@ import { useState, useEffect } from "react";
 import { api } from "../../api/client";
 import Modal from "../../components/Modal";
 
+const DEFAULT_SATUAN = [
+  "Tablet",
+  "Kapsul",
+  "Sachet",
+  "Botol",
+  "Ampul",
+  "Vial",
+  "Tube",
+];
+const DEFAULT_PROGRAM = ["TBC", "Malaria", "HIV/AIDS", "Kusta", "Hepatitis"];
+
 const emptyForm = {
   kode: "",
   nama: "",
@@ -15,22 +26,45 @@ const emptyForm = {
 
 export default function MasterObat() {
   const [obat, setObat] = useState([]);
+  const [opsiSatuan, setOpsiSatuan] = useState(DEFAULT_SATUAN);
+  const [opsiProgram, setOpsiProgram] = useState(DEFAULT_PROGRAM);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
   const [filterJenis, setFilterJenis] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  // ===== Ambil data dari backend =====
-  const fetchObat = async () => {
+  const fetchData = async () => {
     setLoading(true);
     setErrorMsg("");
     try {
-      const data = await api.get("/obat");
-      setObat(data);
+      const [dataObat, dataRef] = await Promise.all([
+        api.get("/obat"),
+        api.get("/referensi").catch((err) => {
+          console.warn(
+            "[MasterObat] Gagal memuat referensi tambahan, gunakan default:",
+            err,
+          );
+          return [];
+        }),
+      ]);
+
+      setObat(dataObat);
+
+      const refSatuan = dataRef
+        .filter((r) => r.tipe === "satuan")
+        .map((r) => r.nama);
+      const refProgram = dataRef
+        .filter((r) => r.tipe === "jenisProgram")
+        .map((r) => r.nama);
+
+      if (refSatuan.length > 0) setOpsiSatuan(refSatuan);
+      if (refProgram.length > 0) setOpsiProgram(refProgram);
     } catch (err) {
+      console.error("[MasterObat] Gagal memuat data obat:", err);
       setErrorMsg(
         err.message || "Gagal memuat data obat. Periksa Console untuk detail.",
       );
@@ -40,7 +74,7 @@ export default function MasterObat() {
   };
 
   useEffect(() => {
-    fetchObat();
+    fetchData();
   }, []);
 
   const filtered = obat.filter((o) => {
@@ -55,21 +89,54 @@ export default function MasterObat() {
   });
 
   const openTambah = () => {
-    setForm(emptyForm);
+    setEditId(null);
+    setForm({
+      ...emptyForm,
+      satuan: opsiSatuan[0] || "Tablet",
+    });
     setShowForm(true);
   };
 
+  const openEdit = (item) => {
+    setEditId(item.id);
+    setForm({
+      kode: item.kode || "",
+      nama: item.nama || "",
+      zatAktif: item.zatAktif || "",
+      satuan: item.satuan || opsiSatuan[0] || "Tablet",
+      jenis: item.jenis || "Buffer",
+      program:
+        item.jenis === "Program" ? item.program || opsiProgram[0] : "Umum",
+      stokMin: item.stokMin ?? 0,
+      status: item.status || "Aktif",
+    });
+    setShowForm(true);
+  };
+
+  const handleJenisChange = (newJenis) => {
+    setForm({
+      ...form,
+      jenis: newJenis,
+      program: newJenis === "Program" ? opsiProgram[0] || "TBC" : "Umum",
+    });
+  };
+
   const handleSave = async () => {
-    if (!form.kode || !form.nama) {
+    if (!form.kode.trim() || !form.nama.trim()) {
       alert("Kode dan nama obat wajib diisi.");
       return;
     }
     setSaving(true);
     try {
-      await api.post("/obat", form);
+      if (editId) {
+        await api.put(`/obat/${editId}`, form);
+      } else {
+        await api.post("/obat", form);
+      }
       setShowForm(false);
-      await fetchObat(); // refresh data
+      await fetchData();
     } catch (err) {
+      console.error("[MasterObat] Gagal menyimpan obat:", err);
       alert(`Gagal menyimpan obat:\n${err.message}`);
     } finally {
       setSaving(false);
@@ -88,7 +155,18 @@ export default function MasterObat() {
         </button>
       </div>
 
-      {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
+      {errorMsg && (
+        <div className="info-banner danger" style={{ marginBottom: 12 }}>
+          <strong>Error:</strong> {errorMsg}
+          <button
+            className="btn btn-sm"
+            style={{ marginLeft: 12 }}
+            onClick={fetchData}
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
 
       <div className="card">
         <div className="filter-bar">
@@ -123,18 +201,19 @@ export default function MasterObat() {
                 <th>Program Spesifik</th>
                 <th>Stok Min</th>
                 <th>Status</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <div className="empty-state">Memuat data obat...</div>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     <div className="empty-state">
                       Tidak ada obat yang sesuai filter.
                     </div>
@@ -171,6 +250,14 @@ export default function MasterObat() {
                         {o.status}
                       </span>
                     </td>
+                    <td>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => openEdit(o)}
+                      >
+                        Edit
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -181,8 +268,8 @@ export default function MasterObat() {
 
       {showForm && (
         <Modal
-          title="Tambah Obat"
-          onClose={() => setShowForm(false)}
+          title={editId ? "Edit Obat" : "Tambah Obat"}
+          onClose={() => !saving && setShowForm(false)}
           footer={
             <>
               <button
@@ -208,6 +295,7 @@ export default function MasterObat() {
               <input
                 value={form.kode}
                 onChange={(e) => setForm({ ...form, kode: e.target.value })}
+                disabled={saving}
               />
             </div>
             <div className="form-group">
@@ -215,6 +303,7 @@ export default function MasterObat() {
               <input
                 value={form.nama}
                 onChange={(e) => setForm({ ...form, nama: e.target.value })}
+                disabled={saving}
               />
             </div>
             <div className="form-group">
@@ -222,6 +311,7 @@ export default function MasterObat() {
               <input
                 value={form.zatAktif}
                 onChange={(e) => setForm({ ...form, zatAktif: e.target.value })}
+                disabled={saving}
               />
             </div>
             <div className="form-group">
@@ -229,22 +319,27 @@ export default function MasterObat() {
               <select
                 value={form.satuan}
                 onChange={(e) => setForm({ ...form, satuan: e.target.value })}
+                disabled={saving}
               >
-                <option>Tablet</option>
-                <option>Kapsul</option>
-                <option>Sachet</option>
-                <option>Botol</option>
-                <option>Ampul</option>
+                {!opsiSatuan.includes(form.satuan) && form.satuan && (
+                  <option value={form.satuan}>{form.satuan}</option>
+                )}
+                {opsiSatuan.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="form-group">
               <label>Jenis</label>
               <select
                 value={form.jenis}
-                onChange={(e) => setForm({ ...form, jenis: e.target.value })}
+                onChange={(e) => handleJenisChange(e.target.value)}
+                disabled={saving}
               >
-                <option>Program</option>
-                <option>Buffer</option>
+                <option value="Buffer">Buffer</option>
+                <option value="Program">Program</option>
               </select>
             </div>
             {form.jenis === "Program" && (
@@ -255,12 +350,18 @@ export default function MasterObat() {
                   onChange={(e) =>
                     setForm({ ...form, program: e.target.value })
                   }
+                  disabled={saving}
                 >
-                  <option>TBC</option>
-                  <option>Malaria</option>
-                  <option>HIV/AIDS</option>
-                  <option>Kusta</option>
-                  <option>Hepatitis</option>
+                  {!opsiProgram.includes(form.program) &&
+                    form.program &&
+                    form.program !== "Umum" && (
+                      <option value={form.program}>{form.program}</option>
+                    )}
+                  {opsiProgram.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
                 </select>
               </div>
             )}
@@ -268,10 +369,12 @@ export default function MasterObat() {
               <label>Stok Minimum</label>
               <input
                 type="number"
+                min={0}
                 value={form.stokMin}
                 onChange={(e) =>
                   setForm({ ...form, stokMin: Number(e.target.value) })
                 }
+                disabled={saving}
               />
             </div>
             <div className="form-group">
@@ -279,9 +382,10 @@ export default function MasterObat() {
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
+                disabled={saving}
               >
-                <option>Aktif</option>
-                <option>Nonaktif</option>
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
               </select>
             </div>
           </div>

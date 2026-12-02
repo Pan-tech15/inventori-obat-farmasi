@@ -8,11 +8,12 @@ const role = require("../middlewares/roleMiddleware");
 router.get(
   "/",
   auth,
-  role("Admin", "Operator", "Kab/Kota"),
+  role("Admin", "Operator", "Kab/Kota", "Pimpinan"),
   obatController.getAllObat,
 );
 
-// Hanya Admin yang bisa menambah obat
+// Hanya Admin yang bisa menambah & mengubah obat
 router.post("/", auth, role("Admin"), obatController.createObat);
+router.put("/:id", auth, role("Admin"), obatController.updateObat);
 
 module.exports = router;
