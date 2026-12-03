@@ -316,3 +316,29 @@ exports.resolvePenerimaan = async (req, res, next) => {
     next(err);
   }
 };
+// ============================================================
+// GET: Daftar Penerimaan
+// ============================================================
+exports.getAllPenerimaan = async (req, res, next) => {
+  try {
+    const data = await Penerimaan.findAll({
+      include: [
+        {
+          model: PenerimaanItem,
+          as: "items",
+          include: [
+            {
+              model: Obat,
+              as: "obat",
+              attributes: ["id", "kode", "nama", "satuan", "jenis", "program"],
+            },
+          ],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+};

@@ -166,3 +166,49 @@ exports.createPermintaan = async (req, res, next) => {
     next(err);
   }
 };
+// ============================================================
+// GET: Ambil daftar permintaan (dengan filter berdasarkan role)
+// ============================================================
+exports.getAllPermintaan = async (req, res, next) => {
+  try {
+    const { role, kabKota } = req.user;
+    const { status } = req.query;
+
+    const where = {};
+    if (status) where.status = status;
+
+    // Kab/Kota hanya bisa lihat miliknya sendiri
+    if (role === "Kab/Kota") {
+      where.kabKota = kabKota;
+    }
+    // Admin & Operator bisa lihat semua
+
+    const data = await Permintaan.findAll({
+      where,
+      include: [
+        {
+          model: PermintaanItem,
+          as: "items",
+          include: [
+            {
+              model: Obat,
+              as: "obat",
+              attributes: ["id", "kode", "nama", "satuan", "jenis", "program"],
+            },
+          ],
+        },
+        {
+          model: User,
+          as: "pembuat",
+          attributes: ["id", "nama", "username"],
+        },
+      ],
+      order: [["createdAt", "DESC"]],
+    });
+
+    res.json(data);
+  } catch (err) {
+    console.error("[permintaanController.getAllPermintaan]", err);
+    next(err);
+  }
+};

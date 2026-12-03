@@ -20,7 +20,7 @@ exports.getAllTransaksi = async (req, res, next) => {
         {
           model: Obat,
           as: "obat",
-          attributes: ["id", "kode", "nama", "satuan", "jenis"],
+          attributes: ["id", "kode", "nama", "satuan", "jenis", "program"],
         },
         {
           model: BatchObat,

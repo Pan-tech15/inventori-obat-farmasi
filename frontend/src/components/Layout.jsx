@@ -192,7 +192,7 @@ const menuOperator = [
   { section: "PENYESUAIAN" },
   {
     to: "/operator/penyesuaian",
-    label: "Stock Opname & Penyesuaian",
+    label: "Stok Opname & Penyesuaian",
     icon: Icons.sliders,
   },
   { section: "RIWAYAT" },

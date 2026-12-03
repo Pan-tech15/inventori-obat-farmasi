@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 
@@ -54,23 +54,79 @@ export default function StokBatch() {
     fetchBatches();
   }, []);
 
-  const filtered = data.filter((b) => {
-    const q = search.toLowerCase();
-    const matchSearch =
-      !q ||
-      b.obat?.nama.toLowerCase().includes(q) ||
-      b.noBatch.toLowerCase().includes(q) ||
-      (b.pabrik || "").toLowerCase().includes(q);
-    const matchStatus = !filterStatus || b.status === filterStatus;
-    const matchJenis = !filterJenis || b.obat?.jenis === filterJenis;
-    return matchSearch && matchStatus && matchJenis;
-  });
-
-  const totalStok = filtered.reduce((s, b) => s + Number(b.stok || 0), 0);
-  const totalNilai = filtered.reduce(
-    (s, b) => s + Number(b.stok || 0) * Number(b.hargaSatuan || 0),
-    0,
+  // Total seluruh batch aktif (tidak termasuk yang sudah dimusnahkan)
+  const activeBatches = useMemo(
+    () => data.filter((b) => b.status !== "dimusnahkan"),
+    [data],
   );
+
+  const totalBatchProgram = useMemo(
+    () => activeBatches.filter((b) => b.obat?.jenis === "Program").length,
+    [activeBatches],
+  );
+
+  const totalBatchBuffer = useMemo(
+    () =>
+      activeBatches.filter((b) => (b.obat?.jenis || "Buffer") === "Buffer")
+        .length,
+    [activeBatches],
+  );
+
+  // Opsi program spesifik dinamis untuk melengkapi dropdown jenis
+  const programOptions = useMemo(() => {
+    const setProg = new Set();
+    activeBatches.forEach((b) => {
+      if (
+        b.obat?.jenis === "Program" &&
+        b.obat?.program &&
+        b.obat.program !== "Umum"
+      ) {
+        setProg.add(b.obat.program);
+      }
+    });
+    return Array.from(setProg).sort();
+  }, [activeBatches]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return activeBatches.filter((b) => {
+      const jenis = b.obat?.jenis || "Buffer";
+      const program = b.obat?.program || "Umum";
+
+      const matchSearch =
+        !q ||
+        (b.obat?.nama || "").toLowerCase().includes(q) ||
+        (b.obat?.kode || "").toLowerCase().includes(q) ||
+        (b.noBatch || "").toLowerCase().includes(q) ||
+        (b.pabrik || "").toLowerCase().includes(q) ||
+        program.toLowerCase().includes(q);
+
+      const matchStatus = !filterStatus || b.status === filterStatus;
+
+      let matchJenis = true;
+      if (filterJenis === "Program") {
+        matchJenis = jenis === "Program";
+      } else if (filterJenis === "Buffer") {
+        matchJenis = jenis === "Buffer";
+      } else if (filterJenis.startsWith("Program:")) {
+        const targetProg = filterJenis.slice("Program:".length);
+        matchJenis = jenis === "Program" && program === targetProg;
+      }
+
+      return matchSearch && matchStatus && matchJenis;
+    });
+  }, [activeBatches, search, filterStatus, filterJenis]);
+
+  const isProgramActive =
+    filterJenis === "Program" || filterJenis.startsWith("Program:");
+  const isBufferActive = filterJenis === "Buffer";
+  const hasActiveFilter = Boolean(search || filterStatus || filterJenis);
+
+  const resetFilters = () => {
+    setSearch("");
+    setFilterStatus("");
+    setFilterJenis("");
+  };
 
   if (loading) {
     return (
@@ -95,29 +151,64 @@ export default function StokBatch() {
       {errorMsg && <div className="info-banner danger">{errorMsg}</div>}
 
       <div className="stat-grid">
-        <div className="stat-card accent-teal">
-          <div className="label">Jumlah Batch</div>
-          <div className="value">{fmt(filtered.length)}</div>
-          <div className="desc">Batch sesuai filter aktif</div>
+        <div
+          className="stat-card accent-teal clickable"
+          onClick={() => setFilterJenis("")}
+          title="Klik untuk menampilkan semua batch aktif"
+          style={
+            filterJenis === ""
+              ? { outline: "2px solid var(--primary)", outlineOffset: -2 }
+              : {}
+          }
+        >
+          <div className="label">Total Batch Aktif</div>
+          <div className="value">{fmt(activeBatches.length)}</div>
+          <div className="desc">Seluruh batch aktif di gudang</div>
         </div>
-        <div className="stat-card accent-blue">
-          <div className="label">Total Unit Stok</div>
-          <div className="value">{fmt(totalStok)}</div>
-          <div className="desc">Akumulasi fisik tersedia</div>
-        </div>
-        <div className="stat-card accent-green">
-          <div className="label">Total Valuasi Stok</div>
-          <div className="value" style={{ fontSize: 22 }}>
-            {rupiah(totalNilai)}
+
+        <div
+          className="stat-card accent-blue clickable"
+          onClick={() =>
+            setFilterJenis((prev) => (prev === "Program" ? "" : "Program"))
+          }
+          title="Klik untuk memfilter batch obat Program"
+          style={
+            isProgramActive
+              ? { outline: "2px solid var(--info)", outlineOffset: -2 }
+              : {}
+          }
+        >
+          <div className="label">Batch Obat Program</div>
+          <div className="value" style={{ color: "var(--info)" }}>
+            {fmt(totalBatchProgram)}
           </div>
-          <div className="desc">Nilai aset persediaan</div>
+          <div className="desc">Klik untuk filter kategori Program</div>
+        </div>
+
+        <div
+          className="stat-card accent-amber clickable"
+          onClick={() =>
+            setFilterJenis((prev) => (prev === "Buffer" ? "" : "Buffer"))
+          }
+          title="Klik untuk memfilter batch obat Buffer Stok"
+          style={
+            isBufferActive
+              ? { outline: "2px solid var(--warning)", outlineOffset: -2 }
+              : {}
+          }
+        >
+          <div className="label">Batch Obat Buffer</div>
+          <div className="value" style={{ color: "var(--warning)" }}>
+            {fmt(totalBatchBuffer)}
+          </div>
+          <div className="desc">Klik untuk filter kategori Buffer</div>
         </div>
       </div>
 
       <div className="card">
         <div className="filter-bar">
           <input
-            placeholder="Cari nama obat, nomor batch, atau pabrik..."
+            placeholder="Cari nama obat, nomor batch, program, atau pabrik..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ minWidth: 260 }}
@@ -127,7 +218,12 @@ export default function StokBatch() {
             onChange={(e) => setFilterJenis(e.target.value)}
           >
             <option value="">Semua Jenis</option>
-            <option value="Program">Program</option>
+            <option value="Program">Program (Semua)</option>
+            {programOptions.map((prog) => (
+              <option key={prog} value={`Program:${prog}`}>
+                Program: {prog}
+              </option>
+            ))}
             <option value="Buffer">Buffer</option>
           </select>
           <select
@@ -138,6 +234,11 @@ export default function StokBatch() {
             <option value="normal">Normal</option>
             <option value="expired">Kedaluwarsa</option>
           </select>
+          {hasActiveFilter && (
+            <button type="button" className="btn btn-sm" onClick={resetFilters}>
+              Reset
+            </button>
+          )}
           <span className="spacer" />
           <span className="badge badge-gray">
             {filtered.length} batch ditemukan
