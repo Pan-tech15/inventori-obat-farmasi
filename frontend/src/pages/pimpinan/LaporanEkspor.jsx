@@ -15,6 +15,13 @@ const cellToText = (r, col) => {
   return r[col.key] ?? "";
 };
 
+const SUMMARY_ACCENTS = [
+  "accent-green",
+  "accent-teal",
+  "accent-amber",
+  "accent-rose",
+];
+
 export default function LaporanEkspor() {
   const [jenis, setJenis] = useState("stok");
   const [periodeAwal, setPeriodeAwal] = useState("2026-01-01");
@@ -80,6 +87,27 @@ export default function LaporanEkspor() {
 
     fetchAllData();
   }, []);
+
+  const applyPreset = (preset) => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    if (preset === "bulan") {
+      const start = new Date(y, m, 1).toLocaleDateString("en-CA");
+      const end = new Date(y, m + 1, 0).toLocaleDateString("en-CA");
+      setPeriodeAwal(start);
+      setPeriodeAkhir(end);
+    } else if (preset === "triwulan") {
+      const qStart = Math.floor(m / 3) * 3;
+      const start = new Date(y, qStart, 1).toLocaleDateString("en-CA");
+      const end = new Date(y, qStart + 3, 0).toLocaleDateString("en-CA");
+      setPeriodeAwal(start);
+      setPeriodeAkhir(end);
+    } else {
+      setPeriodeAwal(`${y}-01-01`);
+      setPeriodeAkhir(`${y}-12-31`);
+    }
+  };
 
   const getExpiryInfo = (expiryDate) => {
     const dateOnly = String(expiryDate || "").slice(0, 10);
@@ -499,8 +527,9 @@ export default function LaporanEkspor() {
           config.useJenisFilter &&
           filterJenisObat &&
           r.jenis !== filterJenisObat
-        )
+        ) {
           return false;
+        }
         if (config.dateField && r[config.dateField]) {
           const tgl = String(r[config.dateField]).slice(0, 10);
           if (periodeAwal && tgl < periodeAwal) return false;
@@ -526,31 +555,43 @@ export default function LaporanEkspor() {
   if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data laporan...</div>
+        <div className="empty-state">Memuat data laporan &amp; ekspor...</div>
       </div>
     );
   }
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header no-print">
         <div>
-          <h2>Laporan &amp; Ekspor</h2>
+          <h2>Laporan &amp; Ekspor Data</h2>
           <p>
-            Semua laporan tersedia untuk Admin dari PostgreSQL. Ekspor ke CSV
-            atau cetak PDF.
+            Pilih jenis laporan pengawasan untuk melihat pratinjau langsung atau
+            mengekspor ke CSV dan PDF.
           </p>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
         </div>
       )}
 
       <div className="card no-print">
-        <div className="section-title">Parameter Laporan</div>
+        <div className="card-header">
+          <div>
+            <h3>Parameter Laporan</h3>
+            <p>
+              Tentukan jenis laporan serta filter kategori atau rentang tanggal
+              transaksi
+            </p>
+          </div>
+          <span className="badge badge-success">
+            {rows.length} baris siap diekspor
+          </span>
+        </div>
+
         <div className="form-grid">
           <div className="form-group full">
             <label>Jenis Laporan</label>
@@ -587,63 +628,126 @@ export default function LaporanEkspor() {
                   onChange={(e) => setPeriodeAkhir(e.target.value)}
                 />
               </div>
+              <div className="form-group full">
+                <label>Pintasan Periode</label>
+                <div className="period-pills">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => applyPreset("bulan")}
+                  >
+                    Bulan Ini
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => applyPreset("triwulan")}
+                  >
+                    Triwulan Ini
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => applyPreset("tahun")}
+                  >
+                    Tahun Berjalan
+                  </button>
+                </div>
+              </div>
             </>
           )}
 
           {config.useJenisFilter && (
             <div className="form-group">
-              <label>Jenis Obat</label>
+              <label>Kategori Obat</label>
               <select
                 value={filterJenisObat}
                 onChange={(e) => setFilterJenisObat(e.target.value)}
               >
-                <option value="">Semua</option>
-                <option value="Program">Program</option>
-                <option value="Buffer">Buffer</option>
+                <option value="">Semua Kategori (Program &amp; Buffer)</option>
+                <option value="Program">Obat Program</option>
+                <option value="Buffer">Obat Buffer</option>
               </select>
             </div>
           )}
         </div>
 
-        <div style={{ marginTop: 16, display: "flex", gap: 8 }}>
-          <button className="btn btn-primary" onClick={() => setPreview(true)}>
-            Preview
-          </button>
-          <button
-            className="btn"
-            onClick={handleExportCSV}
-            disabled={rows.length === 0}
-          >
-            Ekspor CSV
-          </button>
-          <button
-            className="btn"
-            onClick={exportPDFViaPrint}
-            disabled={rows.length === 0}
-          >
-            Ekspor PDF
-          </button>
-        </div>
+        <div
+          style={{
+            marginTop: 18,
+            paddingTop: 16,
+            borderTop: "1px solid var(--gray-200)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <span style={{ fontSize: 12.5, color: "var(--gray-500)" }}>
+            {!config.dateField
+              ? "Menampilkan snapshot kondisi persediaan terkini."
+              : `Rentang filter aktif: ${periodeAwal} s.d. ${periodeAkhir}`}
+          </span>
 
-        {!config.dateField && (
-          <div
-            style={{ marginTop: 10, fontSize: 12, color: "var(--gray-600)" }}
-          >
-            Laporan ini menampilkan kondisi terkini, bukan rentang periode.
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              className="btn btn-primary"
+              onClick={() => setPreview(true)}
+            >
+              Tampilkan Preview
+            </button>
+            <button
+              className="btn"
+              onClick={handleExportCSV}
+              disabled={rows.length === 0}
+            >
+              Ekspor CSV
+            </button>
+            <button
+              className="btn"
+              onClick={exportPDFViaPrint}
+              disabled={rows.length === 0}
+            >
+              Cetak / Ekspor PDF
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
       {preview && (
         <>
+          <div className="report-print-header">
+            <div>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                }}
+              >
+                Dinas Kesehatan Provinsi — Instalasi Farmasi
+              </div>
+              <h2 style={{ fontSize: 18, fontWeight: 800 }}>{config.label}</h2>
+              <div style={{ fontSize: 12, color: "var(--gray-600)" }}>
+                {config.dateField
+                  ? `Periode: ${periodeAwal} s/d ${periodeAkhir}`
+                  : `Dicetak pada: ${new Date().toLocaleDateString("id-ID")}`}
+              </div>
+            </div>
+          </div>
+
           <div className="info-banner info no-print">
-            <strong>PREVIEW LAPORAN.</strong> Data ditarik langsung dari basis
-            data PostgreSQL.
+            <strong>PRATINJAU LAPORAN:</strong> Menampilkan {rows.length} baris
+            data terkini dari basis data PostgreSQL.
           </div>
 
           <div className="stat-grid">
             {summary.map((s, i) => (
-              <div key={i} className="stat-card">
+              <div
+                key={i}
+                className={`stat-card ${SUMMARY_ACCENTS[i % SUMMARY_ACCENTS.length]}`}
+              >
                 <div className="label">{s.label}</div>
                 <div className="value" style={{ fontSize: 22 }}>
                   {s.value}
@@ -653,31 +757,28 @@ export default function LaporanEkspor() {
           </div>
 
           <div className="card">
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: 12,
-              }}
-            >
-              <div className="section-title" style={{ marginBottom: 0 }}>
-                {config.label}
+            <div className="card-header">
+              <div>
+                <h3>{config.label}</h3>
+                <p>
+                  {config.dateField
+                    ? `Periode ${periodeAwal} s.d. ${periodeAkhir}`
+                    : "Kondisi Persediaan Terkini"}
+                </p>
               </div>
-              <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-                {rows.length} baris
-              </span>
+              <span className="badge badge-gray">{rows.length} baris</span>
             </div>
 
             {rows.length === 0 ? (
               <div className="empty-state">
-                Tidak ada data yang sesuai filter.
+                Tidak ada data yang sesuai dengan filter laporan.
               </div>
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>No</th>
+                      <th style={{ width: 48 }}>No</th>
                       {config.columns.map((c) => (
                         <th
                           key={c.key}
@@ -697,11 +798,7 @@ export default function LaporanEkspor() {
                         {config.columns.map((c) => (
                           <td
                             key={c.key}
-                            style={
-                              c.align === "right"
-                                ? { textAlign: "right", whiteSpace: "nowrap" }
-                                : {}
-                            }
+                            className={c.align === "right" ? "num-col" : ""}
                           >
                             {c.render ? c.render(r) : (r[c.key] ?? "-")}
                           </td>

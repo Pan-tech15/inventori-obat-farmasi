@@ -60,6 +60,7 @@ export default function MonitoringPersediaan() {
         status: "normal",
         days: 9999,
         label: "-",
+        color: "safe",
         badgeClass: "badge-success",
       };
     }
@@ -74,6 +75,7 @@ export default function MonitoringPersediaan() {
         status: "expired",
         days: d,
         label: "Kedaluwarsa",
+        color: "danger",
         badgeClass: "badge-danger",
       };
     }
@@ -82,6 +84,7 @@ export default function MonitoringPersediaan() {
         status: "normal",
         days: d,
         label: `${d} Hari`,
+        color: "danger",
         badgeClass: "badge-danger",
       };
     }
@@ -90,6 +93,7 @@ export default function MonitoringPersediaan() {
         status: "normal",
         days: d,
         label: `${d} Hari`,
+        color: "warning",
         badgeClass: "badge-warning",
       };
     }
@@ -97,6 +101,7 @@ export default function MonitoringPersediaan() {
       status: "normal",
       days: d,
       label: `${d} Hari`,
+      color: "safe",
       badgeClass: "badge-success",
     };
   };
@@ -116,7 +121,6 @@ export default function MonitoringPersediaan() {
     [batches, thresholds],
   );
 
-  // Opsi filter jenis + program spesifik dinamis dari data
   const jenisOptions = useMemo(() => {
     const programs = Array.from(
       new Set(
@@ -165,6 +169,9 @@ export default function MonitoringPersediaan() {
     (s, r) => s + Number(r.stok || 0) * Number(r.hargaSatuan || 0),
     0,
   );
+  const berisikoCount = filtered.filter(
+    (r) => r.exp.status === "expired" || r.exp.color !== "safe",
+  ).length;
 
   const handleExportCSV = () => {
     exportCSV(
@@ -207,7 +214,7 @@ export default function MonitoringPersediaan() {
   if (loading) {
     return (
       <div className="card">
-        <div className="empty-state">Memuat data persediaan...</div>
+        <div className="empty-state">Memuat data persediaan per batch...</div>
       </div>
     );
   }
@@ -218,8 +225,8 @@ export default function MonitoringPersediaan() {
         <div>
           <h2>Monitoring Persediaan</h2>
           <p>
-            Pantau stok per batch dari PostgreSQL. Read-only — untuk tindakan
-            koreksi, hubungi Operator.
+            Pengawasan stok per batch (read-only). Untuk koreksi atau karantina
+            stok, koordinasikan dengan Operator.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }} className="no-print">
@@ -237,73 +244,97 @@ export default function MonitoringPersediaan() {
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
         </div>
       )}
 
       <div className="stat-grid">
-        <div className="stat-card">
-          <div className="label">Total Batch</div>
+        <div className="stat-card accent-slate">
+          <div className="label">Total Batch Terfilter</div>
           <div className="value">{fmt(filtered.length)}</div>
+          <div className="desc">Batch aktif di gudang</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card accent-green">
           <div className="label">Total Unit Stok</div>
-          <div className="value">{fmt(totalUnit)}</div>
+          <div className="value" style={{ color: "var(--primary)" }}>
+            {fmt(totalUnit)}
+          </div>
+          <div className="desc">Akumulasi seluruh satuan</div>
         </div>
-        <div className="stat-card">
-          <div className="label">Total Nilai Stok</div>
+        <div className="stat-card accent-teal">
+          <div className="label">Total Nilai Persediaan</div>
           <div className="value" style={{ fontSize: 20 }}>
             Rp {fmt(totalNilai)}
           </div>
+          <div className="desc">Valuasi berdasarkan harga satuan</div>
+        </div>
+        <div className="stat-card accent-amber">
+          <div className="label">Batch Berisiko / Expired</div>
+          <div
+            className="value"
+            style={{
+              color: berisikoCount > 0 ? "var(--danger)" : "var(--success)",
+            }}
+          >
+            {fmt(berisikoCount)}
+          </div>
+          <div className="desc">Mendekati atau melewati expiry</div>
         </div>
       </div>
 
       <div className="card">
-        <div className="filter-bar">
+        <div className="filter-bar no-print">
+          <div className="segmented-group">
+            {[
+              { key: "", label: "Semua Status" },
+              { key: "normal", label: "Normal" },
+              { key: "expired", label: "Kedaluwarsa" },
+            ].map((st) => (
+              <button
+                key={st.key}
+                type="button"
+                className={`segmented-btn ${filterStatus === st.key ? "active" : ""}`}
+                onClick={() => setFilterStatus(st.key)}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
           <input
-            placeholder="Cari nama, batch, pabrik, atau program..."
+            placeholder="Cari nama obat, batch, pabrik, atau program..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ minWidth: 250 }}
           />
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
           >
-            <option value="">Semua Jenis</option>
+            <option value="">Semua Kategori &amp; Program</option>
             {jenisOptions.map((j) => (
               <option key={j.value} value={j.value}>
                 {j.label}
               </option>
             ))}
           </select>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-          >
-            <option value="">Semua Status</option>
-            <option value="normal">Normal</option>
-            <option value="expired">Kedaluwarsa</option>
-          </select>
           <span className="spacer" />
-          <span style={{ fontSize: 12, color: "var(--gray-600)" }}>
-            {filtered.length} baris
-          </span>
+          <span className="badge badge-gray">{filtered.length} baris</span>
         </div>
 
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Obat</th>
-                <th>Batch</th>
+                <th>Nama Obat</th>
+                <th>No Batch</th>
                 <th>Expiry</th>
                 <th>Sisa Waktu</th>
                 <th style={{ textAlign: "right" }}>Stok</th>
-                <th>Satuan</th>
-                <th>Jenis</th>
+                <th>Kategori</th>
                 <th>Program Spesifik</th>
-                <th>Pabrik</th>
+                <th>Pabrik &amp; Anggaran</th>
                 <th style={{ textAlign: "right" }}>Nilai Stok</th>
                 <th>Status</th>
               </tr>
@@ -311,28 +342,40 @@ export default function MonitoringPersediaan() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={11}>
-                    <div className="empty-state">Tidak ada data.</div>
+                  <td colSpan={10}>
+                    <div className="empty-state">
+                      Tidak ada data batch yang sesuai filter.
+                    </div>
                   </td>
                 </tr>
               ) : (
                 filtered.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.namaObat}</td>
+                    <td className="cell-title">{r.namaObat}</td>
                     <td>
                       <code>{r.noBatch}</code>
                     </td>
-                    <td>{String(r.expiry).slice(0, 10)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {String(r.expiry).slice(0, 10)}
+                    </td>
                     <td>
                       <span className={`badge ${r.exp.badgeClass}`}>
                         {r.exp.label}
                       </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>{fmt(r.stok)}</td>
-                    <td>{r.satuan}</td>
+                    <td className="num-col">
+                      {fmt(r.stok)}{" "}
+                      <span
+                        style={{ fontSize: 11.5, color: "var(--gray-500)" }}
+                      >
+                        {r.satuan}
+                      </span>
+                    </td>
                     <td>
                       <span
-                        className={`badge ${r.jenis === "Program" ? "badge-info" : "badge-warning"}`}
+                        className={`badge ${
+                          r.jenis === "Program" ? "badge-info" : "badge-warning"
+                        }`}
                       >
                         {r.jenis}
                       </span>
@@ -344,21 +387,31 @@ export default function MonitoringPersediaan() {
                           style={{
                             background: "var(--primary-light)",
                             color: "var(--primary-dark)",
+                            border: "1px solid var(--primary-border)",
                           }}
                         >
                           {r.program}
                         </span>
                       ) : (
-                        <span style={{ color: "var(--gray-400)" }}>-</span>
+                        <span style={{ color: "var(--gray-400)" }}>—</span>
                       )}
                     </td>
-                    <td>{r.pabrik || "-"}</td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td>
+                      <div className="cell-title" style={{ fontSize: 12.5 }}>
+                        {r.pabrik || "-"}
+                      </div>
+                      <div className="cell-sub">{r.sumberAnggaran || "-"}</div>
+                    </td>
+                    <td className="num-col">
                       Rp {fmt(Number(r.stok || 0) * Number(r.hargaSatuan || 0))}
                     </td>
                     <td>
                       <span
-                        className={`badge ${r.exp.status === "normal" ? "badge-success" : "badge-danger"}`}
+                        className={`badge ${
+                          r.exp.status === "normal"
+                            ? "badge-success"
+                            : "badge-danger"
+                        }`}
                       >
                         {r.exp.status === "normal" ? "Normal" : "Kedaluwarsa"}
                       </span>

@@ -12,13 +12,6 @@ const STATUS_PENERIMAAN = {
   pending: { label: "Menunggu Verifikasi", cls: "badge-gray" },
 };
 
-const TABS = [
-  { key: "penerimaan", label: "Penerimaan" },
-  { key: "sbbk", label: "SBBK" },
-  { key: "opname", label: "Stock Opname" },
-  { key: "adjustment", label: "Penyesuaian Stok" },
-];
-
 export default function MonitoringTransaksi() {
   const [tab, setTab] = useState("penerimaan");
   const [search, setSearch] = useState("");
@@ -53,7 +46,6 @@ export default function MonitoringTransaksi() {
     fetchAll();
   }, []);
 
-  // Flatten opname items
   const opnameItems = useMemo(() => {
     return penyesuaianList
       .filter((p) => p.tipe === "opname")
@@ -74,7 +66,6 @@ export default function MonitoringTransaksi() {
       );
   }, [penyesuaianList]);
 
-  // Flatten manual adjustment items
   const adjustmentItems = useMemo(() => {
     return penyesuaianList
       .filter((p) => p.tipe === "manual")
@@ -91,6 +82,17 @@ export default function MonitoringTransaksi() {
         })),
       );
   }, [penyesuaianList]);
+
+  const tabsWithCounts = [
+    { key: "penerimaan", label: "Penerimaan", count: penerimaanList.length },
+    { key: "sbbk", label: "SBBK", count: sbbkList.length },
+    { key: "opname", label: "Stock Opname", count: opnameItems.length },
+    {
+      key: "adjustment",
+      label: "Penyesuaian Stok",
+      count: adjustmentItems.length,
+    },
+  ];
 
   const handleExportCSV = () => {
     const q = search.toLowerCase();
@@ -225,8 +227,8 @@ export default function MonitoringTransaksi() {
         <div>
           <h2>Monitoring Transaksi</h2>
           <p>
-            Pantau penerimaan, SBBK, stock opname, dan penyesuaian stok.
-            Read-only — data hanya untuk dipantau, tidak dapat diubah.
+            Pengawasan penerimaan barang, penerbitan SBBK, hasil stock opname,
+            dan koreksi stok (read-only).
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }} className="no-print">
@@ -240,33 +242,83 @@ export default function MonitoringTransaksi() {
       </div>
 
       {errorMsg && (
-        <div className="info-banner danger" style={{ marginBottom: 16 }}>
+        <div className="info-banner danger">
           <strong>Error:</strong> {errorMsg}
         </div>
       )}
 
-      <div className="card">
-        <div className="tabs no-print">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              className={tab === t.key ? "active" : ""}
-              onClick={() => {
-                setTab(t.key);
-                setSearch("");
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+      <div className="stat-grid no-print">
+        <div
+          className="stat-card accent-green clickable"
+          onClick={() => {
+            setTab("penerimaan");
+            setSearch("");
+          }}
+        >
+          <div className="label">Dokumen Penerimaan</div>
+          <div className="value" style={{ color: "var(--primary)" }}>
+            {fmt(penerimaanList.length)}
+          </div>
+          <div className="desc">Barang masuk ke gudang</div>
         </div>
+        <div
+          className="stat-card accent-teal clickable"
+          onClick={() => {
+            setTab("sbbk");
+            setSearch("");
+          }}
+        >
+          <div className="label">Dokumen SBBK</div>
+          <div className="value">{fmt(sbbkList.length)}</div>
+          <div className="desc">Pengeluaran ke IFK Kab/Kota</div>
+        </div>
+        <div
+          className="stat-card accent-amber clickable"
+          onClick={() => {
+            setTab("opname");
+            setSearch("");
+          }}
+        >
+          <div className="label">Item Stock Opname</div>
+          <div className="value">{fmt(opnameItems.length)}</div>
+          <div className="desc">Rekonsiliasi stok fisik</div>
+        </div>
+        <div
+          className="stat-card accent-slate clickable"
+          onClick={() => {
+            setTab("adjustment");
+            setSearch("");
+          }}
+        >
+          <div className="label">Penyesuaian Stok</div>
+          <div className="value">{fmt(adjustmentItems.length)}</div>
+          <div className="desc">Koreksi manual tercatat</div>
+        </div>
+      </div>
 
+      <div className="card">
         <div className="filter-bar no-print">
+          <div className="segmented-group" style={{ flexWrap: "wrap" }}>
+            {tabsWithCounts.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`segmented-btn ${tab === t.key ? "active" : ""}`}
+                onClick={() => {
+                  setTab(t.key);
+                  setSearch("");
+                }}
+              >
+                {t.label} ({t.count})
+              </button>
+            ))}
+          </div>
+
           <input
-            placeholder="Cari..."
+            placeholder="Cari nomor dokumen, obat, batch, atau tujuan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{ minWidth: 280 }}
+            style={{ minWidth: 270 }}
           />
         </div>
 
@@ -301,7 +353,7 @@ function TabPenerimaan({ data, search }) {
             <th>Tanggal</th>
             <th>No SPB</th>
             <th>No SBBK</th>
-            <th>Asal</th>
+            <th>Asal Pengirim</th>
             <th>Sumber Anggaran</th>
             <th style={{ textAlign: "right" }}>Item</th>
             <th>Status</th>
@@ -312,7 +364,9 @@ function TabPenerimaan({ data, search }) {
           {rows.length === 0 ? (
             <tr>
               <td colSpan={8}>
-                <div className="empty-state">Tidak ada penerimaan.</div>
+                <div className="empty-state">
+                  Tidak ada dokumen penerimaan yang sesuai.
+                </div>
               </td>
             </tr>
           ) : (
@@ -332,13 +386,13 @@ function TabPenerimaan({ data, search }) {
                   <td>
                     <code>{r.noSBBK || "-"}</code>
                   </td>
-                  <td>{r.asal || "-"}</td>
+                  <td className="cell-title">{r.asal || "-"}</td>
                   <td>{r.sumberAnggaran || "-"}</td>
-                  <td style={{ textAlign: "right" }}>{r.items?.length || 0}</td>
+                  <td className="num-col">{r.items?.length || 0}</td>
                   <td>
                     <span className={`badge ${st.cls}`}>{st.label}</span>
                   </td>
-                  <td style={{ fontSize: 12, color: "var(--gray-600)" }}>
+                  <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
                     {r.catatan || "-"}
                   </td>
                 </tr>
@@ -365,10 +419,10 @@ function TabSBBK({ data, search }) {
       <table>
         <thead>
           <tr>
-            <th>Nomor</th>
+            <th>Nomor SBBK</th>
             <th>Tanggal</th>
-            <th>IFK</th>
-            <th style={{ textAlign: "right" }}>Item</th>
+            <th>IFK Tujuan</th>
+            <th style={{ textAlign: "right" }}>Jumlah Item</th>
             <th>Status</th>
             <th style={{ textAlign: "right" }}>Cetak Ulang</th>
           </tr>
@@ -377,7 +431,9 @@ function TabSBBK({ data, search }) {
           {rows.length === 0 ? (
             <tr>
               <td colSpan={6}>
-                <div className="empty-state">Tidak ada SBBK.</div>
+                <div className="empty-state">
+                  Tidak ada dokumen SBBK yang sesuai.
+                </div>
               </td>
             </tr>
           ) : (
@@ -385,15 +441,18 @@ function TabSBBK({ data, search }) {
               const itemCount = r.items?.length || 0;
               const isDraft = r.status === "draft";
               return (
-                <tr key={r.id} style={isDraft ? { background: "#fffaeb" } : {}}>
+                <tr
+                  key={r.id}
+                  style={isDraft ? { background: "var(--warning-bg)" } : {}}
+                >
                   <td>
                     <code>{r.nomor}</code>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     {String(r.tanggal || "").slice(0, 10)}
                   </td>
-                  <td>{r.ifk}</td>
-                  <td style={{ textAlign: "right" }}>{itemCount}</td>
+                  <td className="cell-title">{r.ifk}</td>
+                  <td className="num-col">{itemCount}</td>
                   <td>
                     <span
                       className={`badge ${isDraft ? "badge-warning" : "badge-success"}`}
@@ -401,7 +460,7 @@ function TabSBBK({ data, search }) {
                       {isDraft ? "Draft" : "Terbit"}
                     </span>
                   </td>
-                  <td style={{ textAlign: "right" }}>{r.cetakUlangKe || 0}×</td>
+                  <td className="num-col">{r.cetakUlangKe || 0}×</td>
                 </tr>
               );
             })
@@ -428,11 +487,11 @@ function TabOpname({ data, search }) {
   return (
     <>
       <div className="stat-grid">
-        <div className="stat-card">
+        <div className="stat-card accent-slate">
           <div className="label">Item Diperiksa</div>
           <div className="value">{fmt(rows.length)}</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card accent-amber">
           <div className="label">Item Berselisih</div>
           <div
             className="value"
@@ -443,7 +502,7 @@ function TabOpname({ data, search }) {
             {fmt(itemBerselisih)}
           </div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card accent-teal">
           <div className="label">Total Variance</div>
           <div
             className="value"
@@ -451,30 +510,33 @@ function TabOpname({ data, search }) {
               color: totalVariance === 0 ? "var(--success)" : "var(--warning)",
             }}
           >
-            {totalVariance > 0 ? `+${totalVariance}` : totalVariance}
+            {totalVariance > 0 ? `+${fmt(totalVariance)}` : fmt(totalVariance)}
           </div>
         </div>
       </div>
+
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
               <th>No Opname</th>
               <th>Tanggal</th>
-              <th>Obat</th>
-              <th>Batch</th>
+              <th>Nama Obat</th>
+              <th>No Batch</th>
               <th style={{ textAlign: "right" }}>Stok Sistem</th>
               <th style={{ textAlign: "right" }}>Stok Fisik</th>
               <th style={{ textAlign: "right" }}>Selisih</th>
               <th>Kategori Alasan</th>
-              <th>Alasan</th>
+              <th>Keterangan</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={9}>
-                  <div className="empty-state">Tidak ada variance opname.</div>
+                  <div className="empty-state">
+                    Tidak ada data hasil stock opname.
+                  </div>
                 </td>
               </tr>
             ) : (
@@ -484,21 +546,29 @@ function TabOpname({ data, search }) {
                     <code>{r.nomor}</code>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>{r.tanggal}</td>
-                  <td>{r.namaObat}</td>
+                  <td className="cell-title">{r.namaObat}</td>
                   <td>
                     <code>{r.noBatch}</code>
                   </td>
-                  <td style={{ textAlign: "right" }}>{fmt(r.stokSistem)}</td>
-                  <td style={{ textAlign: "right" }}>{fmt(r.stokFisik)}</td>
-                  <td style={{ textAlign: "right" }}>
+                  <td className="num-col">{fmt(r.stokSistem)}</td>
+                  <td className="num-col">{fmt(r.stokFisik)}</td>
+                  <td className="num-col">
                     <span
-                      className={`badge ${r.selisih === 0 ? "badge-success" : r.selisih > 0 ? "badge-info" : "badge-warning"}`}
+                      className={`badge ${
+                        r.selisih === 0
+                          ? "badge-success"
+                          : r.selisih > 0
+                            ? "badge-info"
+                            : "badge-warning"
+                      }`}
                     >
-                      {r.selisih > 0 ? `+${r.selisih}` : r.selisih}
+                      {r.selisih > 0 ? `+${fmt(r.selisih)}` : fmt(r.selisih)}
                     </span>
                   </td>
-                  <td style={{ fontSize: 12 }}>{r.kategoriAlasan}</td>
-                  <td style={{ fontSize: 12 }}>{r.alasan}</td>
+                  <td style={{ fontSize: 12.5 }}>{r.kategoriAlasan}</td>
+                  <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
+                    {r.alasan}
+                  </td>
                 </tr>
               ))
             )}
@@ -539,8 +609,8 @@ function TabAdjustment({ data, search }) {
         <thead>
           <tr>
             <th>Tanggal</th>
-            <th>Obat</th>
-            <th>Batch</th>
+            <th>Nama Obat</th>
+            <th>No Batch</th>
             <th>Jenis</th>
             <th style={{ textAlign: "right" }}>Jumlah</th>
             <th>Kategori</th>
@@ -552,14 +622,16 @@ function TabAdjustment({ data, search }) {
           {rows.length === 0 ? (
             <tr>
               <td colSpan={8}>
-                <div className="empty-state">Tidak ada penyesuaian stok.</div>
+                <div className="empty-state">
+                  Tidak ada riwayat penyesuaian stok manual.
+                </div>
               </td>
             </tr>
           ) : (
             rows.map((r) => (
               <tr key={r.id}>
                 <td style={{ whiteSpace: "nowrap" }}>{r.tanggal}</td>
-                <td>{r.namaObat}</td>
+                <td className="cell-title">{r.namaObat}</td>
                 <td>
                   <code>{r.noBatch}</code>
                 </td>
@@ -570,11 +642,11 @@ function TabAdjustment({ data, search }) {
                     {r.selisih >= 0 ? "Tambah" : "Kurang"}
                   </span>
                 </td>
-                <td style={{ textAlign: "right" }}>
-                  {fmt(Math.abs(r.selisih))}
+                <td className="num-col">{fmt(Math.abs(r.selisih))}</td>
+                <td style={{ fontSize: 12.5 }}>{r.kategoriAlasan}</td>
+                <td style={{ fontSize: 12.5, color: "var(--gray-600)" }}>
+                  {r.alasan}
                 </td>
-                <td style={{ fontSize: 12 }}>{r.kategoriAlasan}</td>
-                <td style={{ fontSize: 12 }}>{r.alasan}</td>
                 <td>
                   <code>{r.referensi}</code>
                 </td>
