@@ -1,4 +1,4 @@
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const { User, AuditTrail } = require("../models");
 
@@ -105,11 +105,9 @@ exports.updateUser = async (req, res) => {
       },
     });
     if (duplicate) {
-      return res
-        .status(400)
-        .json({
-          message: `Username "${cleanUsername}" sudah digunakan akun lain.`,
-        });
+      return res.status(400).json({
+        message: `Username "${cleanUsername}" sudah digunakan akun lain.`,
+      });
     }
 
     const finalRole = ALLOWED_ROLES.includes(role) ? role : user.role;
