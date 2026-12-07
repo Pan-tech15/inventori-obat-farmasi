@@ -1,4 +1,5 @@
 require("dotenv").config();
+const pg = require("pg");
 
 module.exports = {
   development: {
@@ -12,6 +13,7 @@ module.exports = {
   production: {
     use_env_variable: "DATABASE_URL",
     dialect: "postgres",
+    dialectModule: pg,
     pool: {
       max: 2,
       min: 0,
