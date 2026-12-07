@@ -219,76 +219,35 @@ export default function Login() {
             </button>
           </form>
 
-          <div className="hint" style={{ textAlign: "left" }}>
-            <div style={{ fontWeight: 700, marginBottom: 8 }}>
-              Akun Pengujian UAT:
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 8,
-                paddingBottom: 6,
-                marginBottom: 6,
-                borderBottom: "1px dashed rgba(0, 0, 0, 0.12)",
-              }}
-            >
-              <div>
-                <strong>Admin:</strong> <code>vanesh</code> ·{" "}
-                <code>password123</code>
-              </div>
-              <button
-                type="button"
+          <div className="hint">
+            <strong style={{ display: "block", marginBottom: 6 }}>
+              Kredensial Pengujian UAT (Klik untuk isi otomatis):
+            </strong>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div
                 onClick={() => fillCredential("vanesh", "password123")}
-                disabled={loading}
-                style={{
-                  background: "none",
-                  border: "1px solid currentColor",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  color: "inherit",
-                  flexShrink: 0,
-                }}
+                style={{ cursor: "pointer" }}
+                title="Klik untuk mengisi akun Admin"
               >
-                Isi
-              </button>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 8,
-              }}
-            >
-              <div>
-                <strong>IFK Manado:</strong> <code>ifk.manado</code> ·{" "}
+                • <strong>Admin:</strong> <code>vanesh</code> · Password:{" "}
                 <code>password123</code>
               </div>
-              <button
-                type="button"
-                onClick={() => fillCredential("ifk.manado", "password123")}
-                disabled={loading}
-                style={{
-                  background: "none",
-                  border: "1px solid currentColor",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  color: "inherit",
-                  flexShrink: 0,
-                }}
+              <div
+                onClick={() => fillCredential("marsela", "password123")}
+                style={{ cursor: "pointer" }}
+                title="Klik untuk mengisi akun Operator"
               >
-                Isi
-              </button>
+                • <strong>Operator:</strong> <code>marsela</code> · Password:{" "}
+                <code>password123</code>
+              </div>
+              <div
+                onClick={() => fillCredential("ifk.manado", "password123")}
+                style={{ cursor: "pointer" }}
+                title="Klik untuk mengisi akun IFK Kota Manado"
+              >
+                • <strong>IFK Manado:</strong> <code>ifk.manado</code> ·
+                Password: <code>password123</code>
+              </div>
             </div>
           </div>
         </div>
