@@ -61,7 +61,7 @@ export default function Login() {
             SISTEM INFORMASI LOGISTIK FARMASI
           </div>
 
-          <h2>Inventori &amp; Distribusi Obat Terintegrasi</h2>
+          <h2>Aplikasi Intentori Obat</h2>
           <p className="hero-desc">
             Platform pengelolaan persediaan obat Buffer dan Program berbasis
             batch, pemantauan kedaluwarsa FEFO, serta layanan permintaan
@@ -84,10 +84,7 @@ export default function Login() {
               </div>
               <div>
                 <strong>Kendali Mutu &amp; FEFO Otomatis</strong>
-                <span>
-                  Pelacakan per nomor batch, ambang kedaluwarsa 6–8 bulan, dan
-                  karantina pemusnahan.
-                </span>
+                <span>Pelacakan per nomor batch dan informasi kedaluwarsa</span>
               </div>
             </div>
 
@@ -134,10 +131,7 @@ export default function Login() {
               </div>
               <div>
                 <strong>Audit Trail &amp; Pelaporan Akuntabel</strong>
-                <span>
-                  Rekam jejak stock opname, penyesuaian stok, dan ekspor laporan
-                  siap audit.
-                </span>
+                <span>Rekam jejak perubahan stok dan ekspor laporan</span>
               </div>
             </div>
           </div>
