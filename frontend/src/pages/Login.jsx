@@ -64,8 +64,7 @@ export default function Login() {
           <h2>Aplikasi Intentori Obat</h2>
           <p className="hero-desc">
             Platform pengelolaan persediaan obat Buffer dan Program berbasis
-            batch, pemantauan kedaluwarsa FEFO, serta layanan permintaan
-            distribusi Instalasi Farmasi Kabupaten/Kota se-Sulawesi Utara.
+            batch dan pemantauan kedaluwarsa FEFO.
           </p>
 
           <div className="login-features">
