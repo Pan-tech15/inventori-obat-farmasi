@@ -132,21 +132,21 @@ const Icons = {
 };
 
 const menuAdmin = [
-  { to: "/admin/dashboard", label: "Dashboard Sistem", icon: Icons.dashboard },
+  { to: "/admin/dashboard", label: "Beranda Sistem", icon: Icons.dashboard },
   { section: "MONITORING" },
   {
     to: "/admin/monitoring-dashboard",
-    label: "Dashboard Monitoring",
+    label: "Beranda Pemantauan",
     icon: Icons.chart,
   },
   {
     to: "/admin/monitoring-persediaan",
-    label: "Monitoring Persediaan",
+    label: "Pemantauan Persediaan",
     icon: Icons.box,
   },
   {
     to: "/admin/monitoring-transaksi",
-    label: "Monitoring Transaksi",
+    label: "Pemantauan Transaksi",
     icon: Icons.swap,
   },
   {

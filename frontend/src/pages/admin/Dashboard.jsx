@@ -93,7 +93,7 @@ export default function Dashboard() {
     <>
       <div className="page-header">
         <div>
-          <h2>Dashboard Administrasi Sistem</h2>
+          <h2>Beranda Administrasi Sistem</h2>
           <p>
             Ringkasan pengelolaan pengguna, referensi wilayah IFK, pencadangan
             data, dan jejak audit.

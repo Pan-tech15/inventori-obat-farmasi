@@ -223,7 +223,7 @@ export default function Dashboard() {
     <>
       <div className="page-header">
         <div>
-          <h2>Dashboard Monitoring</h2>
+          <h2>Beranda Pemantauan</h2>
           <p>
             Selamat datang, {session.nama || session.role || "Pimpinan"} —
             pengawasan stok gudang, risiko kedaluwarsa FEFO, dan mutasi

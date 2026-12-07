@@ -81,13 +81,18 @@ const matchKategoriFilter = (obat, filterValue) => {
   return true;
 };
 
-const renderKategoriBadge = (obat, label) => (
-  <span
-    className={`badge ${obat?.jenis === "Program" ? "badge-info" : "badge-warning"}`}
-  >
-    {label}
-  </span>
-);
+const renderKategoriBadge = (obat, label) => {
+  if (!obat) {
+    return <span style={{ color: "var(--gray-400)" }}>-</span>;
+  }
+  return (
+    <span
+      className={`badge ${obat.jenis === "Program" ? "badge-info" : "badge-warning"}`}
+    >
+      {label}
+    </span>
+  );
+};
 
 const renderSelisihCell = (val) => {
   const num = Number(val || 0);
@@ -149,7 +154,6 @@ const renderDaftarObatVertikal = ({
 
   return (
     <div style={{ minWidth: 250, maxWidth: 360 }}>
-      {/* Badge Ringkasan Kategori */}
       <div
         style={{
           display: "flex",
@@ -177,7 +181,6 @@ const renderDaftarObatVertikal = ({
         ))}
       </div>
 
-      {/* Daftar Vertikal Terstruktur (1 Baris per Obat) */}
       <div style={{ display: "flex", flexDirection: "column" }}>
         {visibleItems.map((it, idx) => {
           const highlighted = isFiltering && isMatch(it);
@@ -235,7 +238,6 @@ const renderDaftarObatVertikal = ({
         })}
       </div>
 
-      {/* Tombol Ekspansi di Layar (Tersembunyi saat Cetak PDF) */}
       {!isPrinting && sortedItems.length > PREVIEW_ITEM_LIMIT && (
         <div className="no-print" style={{ marginTop: 4 }}>
           <button
@@ -334,7 +336,6 @@ export default function Laporan() {
     fetchAllData();
   }, []);
 
-  // Buka seluruh baris & daftar item secara otomatis saat dialog cetak/PDF aktif
   useEffect(() => {
     const onBeforePrint = () => setIsPrinting(true);
     const onAfterPrint = () => setIsPrinting(false);
@@ -346,7 +347,6 @@ export default function Laporan() {
     };
   }, []);
 
-  // Reset pagination saat parameter laporan berubah
   useEffect(() => {
     setPage(1);
   }, [
@@ -376,7 +376,12 @@ export default function Laporan() {
     [thresholds],
   );
 
-  // Opsi program spesifik dinamis dari data batch
+  const batchById = useMemo(() => {
+    const map = new Map();
+    dbBatches.forEach((b) => map.set(Number(b.id), b));
+    return map;
+  }, [dbBatches]);
+
   const programOptions = useMemo(() => {
     const setProg = new Set();
     dbBatches.forEach((b) => {
@@ -409,7 +414,9 @@ export default function Laporan() {
         "0",
       );
       setPeriodeAwal(`${y}-${String(qStartMonth).padStart(2, "0")}-01`);
-      setPeriodeAkhir(`${y}-${String(qEndMonth).padStart(2, "0")}-${qLastDay}`);
+      setPeriodeAkhir(
+        `${y}-${String(qEndMonth).padStart(2, "0")}-${qLastDay}`,
+      );
     } else {
       setPeriodeAwal(`${y}-01-01`);
       setPeriodeAkhir(`${y}-12-31`);
@@ -521,7 +528,9 @@ export default function Laporan() {
           { label: "Total Batch Aktif", value: fmt(rows.length) },
           {
             label: "Batch Obat Program",
-            value: fmt(rows.filter((r) => r.obat?.jenis === "Program").length),
+            value: fmt(
+              rows.filter((r) => r.obat?.jenis === "Program").length,
+            ),
           },
           {
             label: "Batch Obat Buffer",
@@ -548,15 +557,22 @@ export default function Laporan() {
         ],
         build: () =>
           dbTransaksi
-            .map((t) => ({
-              ...t,
-              tanggalStr: String(t.tanggal || "").slice(0, 10),
-              kodeObat: t.obat?.kode || "-",
-              namaObat: t.obat?.nama || "-",
-              kategoriLabel: formatKategoriObat(t.obat),
-              noBatch: t.batch?.noBatch || "-",
-              petugasNama: t.petugas?.nama || "-",
-            }))
+            .map((t) => {
+              const batchObj = t.batch?.obat
+                ? t.batch
+                : batchById.get(Number(t.batchId)) || t.batch;
+              const obatObj = t.obat || batchObj?.obat || null;
+              return {
+                ...t,
+                obat: obatObj,
+                tanggalStr: String(t.tanggal || "").slice(0, 10),
+                kodeObat: obatObj?.kode || "-",
+                namaObat: obatObj?.nama || "-",
+                kategoriLabel: formatKategoriObat(obatObj),
+                noBatch: batchObj?.noBatch || "-",
+                petugasNama: t.petugas?.nama || "-",
+              };
+            })
             .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)),
         filterRow: (r) => {
           if (!matchKategoriFilter(r.obat, filterJenisObat)) return false;
@@ -1059,15 +1075,21 @@ export default function Laporan() {
           dbPenyesuaian
             .filter((p) => p.tipe === "opname")
             .flatMap((so) =>
-              (so.items || []).map((it) => ({
-                ...it,
-                nomor: so.nomor,
-                tanggalStr: String(so.tanggal || "").slice(0, 10),
-                obat: it.batch?.obat,
-                namaObat: it.batch?.obat?.nama || "-",
-                kategoriLabel: formatKategoriObat(it.batch?.obat),
-                noBatch: it.batch?.noBatch || "-",
-              })),
+              (so.items || []).map((it) => {
+                const batchObj = it.batch?.obat
+                  ? it.batch
+                  : batchById.get(Number(it.batchId)) || it.batch;
+                const obatObj = it.obat || batchObj?.obat || null;
+                return {
+                  ...it,
+                  nomor: so.nomor,
+                  tanggalStr: String(so.tanggal || "").slice(0, 10),
+                  obat: obatObj,
+                  namaObat: obatObj?.nama || "-",
+                  kategoriLabel: formatKategoriObat(obatObj),
+                  noBatch: batchObj?.noBatch || it.noBatch || "-",
+                };
+              }),
             ),
         filterRow: (r) => {
           if (!matchKategoriFilter(r.obat, filterJenisObat)) return false;
@@ -1092,7 +1114,7 @@ export default function Laporan() {
           },
           {
             key: "kategoriLabel",
-            label: "Kategori",
+            label: "Kategori Obat",
             render: (r) => renderKategoriBadge(r.obat, r.kategoriLabel),
             csvValue: (r) => r.kategoriLabel,
           },
@@ -1162,15 +1184,21 @@ export default function Laporan() {
           dbPenyesuaian
             .filter((p) => p.tipe === "manual")
             .flatMap((so) =>
-              (so.items || []).map((it) => ({
-                ...it,
-                nomor: so.nomor,
-                tanggalStr: String(so.tanggal || "").slice(0, 10),
-                obat: it.batch?.obat,
-                namaObat: it.batch?.obat?.nama || "-",
-                kategoriLabel: formatKategoriObat(it.batch?.obat),
-                noBatch: it.batch?.noBatch || "-",
-              })),
+              (so.items || []).map((it) => {
+                const batchObj = it.batch?.obat
+                  ? it.batch
+                  : batchById.get(Number(it.batchId)) || it.batch;
+                const obatObj = it.obat || batchObj?.obat || null;
+                return {
+                  ...it,
+                  nomor: so.nomor,
+                  tanggalStr: String(so.tanggal || "").slice(0, 10),
+                  obat: obatObj,
+                  namaObat: obatObj?.nama || "-",
+                  kategoriLabel: formatKategoriObat(obatObj),
+                  noBatch: batchObj?.noBatch || it.noBatch || "-",
+                };
+              }),
             ),
         filterRow: (r) => {
           if (!matchKategoriFilter(r.obat, filterJenisObat)) return false;
@@ -1195,7 +1223,7 @@ export default function Laporan() {
           },
           {
             key: "kategoriLabel",
-            label: "Kategori",
+            label: "Kategori Obat",
             render: (r) => renderKategoriBadge(r.obat, r.kategoriLabel),
             csvValue: (r) => r.kategoriLabel,
           },
@@ -1244,6 +1272,7 @@ export default function Laporan() {
     ],
     [
       dbBatches,
+      batchById,
       dbTransaksi,
       dbPenerimaan,
       dbSBBK,
@@ -1269,7 +1298,6 @@ export default function Laporan() {
     return built.filter((r) => config.filterRow(r));
   }, [config]);
 
-  // Filter pencarian cepat pada hasil pratinjau
   const rows = useMemo(() => {
     const q = previewSearch.trim().toLowerCase();
     if (!q) return baseRows;
@@ -1285,7 +1313,6 @@ export default function Laporan() {
 
   const summary = useMemo(() => config.summary(rows), [config, rows]);
 
-  // Kalkulasi pagination pratinjau (6 baris per halaman di layar, penuh saat print)
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
@@ -1556,20 +1583,104 @@ export default function Laporan() {
                 <h3>{config.label}</h3>
                 <p>{periodeKeterangan}</p>
               </div>
+            </div>
+
+            <div className="filter-bar no-print" style={{ marginBottom: 14 }}>
               <div
-                className="no-print"
-                style={{ display: "flex", alignItems: "center", gap: 8 }}
+                style={{
+                  position: "relative",
+                  flex: "1 1 280px",
+                  maxWidth: 380,
+                }}
               >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 11,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    color: "var(--gray-400)",
+                    pointerEvents: "none",
+                  }}
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+
                 <input
-                  placeholder="Cari di hasil laporan..."
+                  type="text"
+                  placeholder="Cari obat, nomor dokumen, batch, atau keterangan..."
                   value={previewSearch}
                   onChange={(e) => setPreviewSearch(e.target.value)}
-                  style={{ minWidth: 210 }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.borderColor = "var(--primary)";
+                    e.currentTarget.style.boxShadow =
+                      "0 0 0 3px var(--primary-light)";
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.borderColor = "var(--gray-300)";
+                    e.currentTarget.style.boxShadow = "none";
+                  }}
+                  style={{
+                    width: "100%",
+                    minWidth: 250,
+                    padding: previewSearch
+                      ? "8px 32px 8px 34px"
+                      : "8px 12px 8px 34px",
+                    fontSize: 13,
+                    lineHeight: 1.4,
+                    color: "var(--gray-800)",
+                    background: "#ffffff",
+                    border: "1px solid var(--gray-300)",
+                    borderRadius: 8,
+                    outline: "none",
+                    transition:
+                      "border-color 0.15s ease, box-shadow 0.15s ease",
+                  }}
                 />
-                <span className="badge badge-gray">
-                  {rows.length} baris data
-                </span>
+
+                {previewSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewSearch("")}
+                    title="Hapus kata kunci pencarian"
+                    aria-label="Hapus pencarian"
+                    style={{
+                      position: "absolute",
+                      right: 8,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      width: 20,
+                      height: 20,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      border: "none",
+                      borderRadius: "50%",
+                      background: "var(--gray-200)",
+                      color: "var(--gray-600)",
+                      fontSize: 12,
+                      lineHeight: 1,
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
+
+              <span className="spacer" />
+              <span className="badge badge-gray">{rows.length} baris data</span>
             </div>
 
             {rows.length === 0 ? (
@@ -1640,7 +1751,6 @@ export default function Laporan() {
                   </table>
                 </div>
 
-                {/* Kontrol Pagination Pratinjau (6 baris per halaman) */}
                 <div
                   className="no-print"
                   style={{
@@ -1664,9 +1774,7 @@ export default function Laporan() {
                     dari <strong>{rows.length}</strong> baris
                   </span>
 
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 4 }}
-                  >
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     <button
                       type="button"
                       className="btn btn-sm"
@@ -1676,20 +1784,19 @@ export default function Laporan() {
                       ← Sebelumnya
                     </button>
 
-                    {Array.from(
-                      { length: totalPages },
-                      (_, idx) => idx + 1,
-                    ).map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        className={`btn btn-sm ${num === safePage ? "btn-primary" : ""}`}
-                        onClick={() => setPage(num)}
-                        style={{ minWidth: 32 }}
-                      >
-                        {num}
-                      </button>
-                    ))}
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                      (num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          className={`btn btn-sm ${num === safePage ? "btn-primary" : ""}`}
+                          onClick={() => setPage(num)}
+                          style={{ minWidth: 32 }}
+                        >
+                          {num}
+                        </button>
+                      ),
+                    )}
 
                     <button
                       type="button"
