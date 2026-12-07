@@ -61,7 +61,7 @@ export default function Login() {
             SISTEM INFORMASI LOGISTIK FARMASI
           </div>
 
-          <h2>Aplikasi Intentori Obat</h2>
+          <h2>Aplikasi Inventori Obat</h2>
           <p className="hero-desc">
             Platform pengelolaan persediaan obat Buffer dan Program berbasis
             batch dan pemantauan kedaluwarsa FEFO.
