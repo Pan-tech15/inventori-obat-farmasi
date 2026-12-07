@@ -10,6 +10,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const fillCredential = (user, pass) => {
+    setUsername(user);
+    setPassword(pass);
+    setError("");
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
@@ -213,11 +219,77 @@ export default function Login() {
             </button>
           </form>
 
-          <div className="hint">
-            <strong>Kredensial Pengujian (PostgreSQL):</strong>
-            <br />
-            Username Admin: <code>vanesh</code> · Password:{" "}
-            <code>password123</code>
+          <div className="hint" style={{ textAlign: "left" }}>
+            <div style={{ fontWeight: 700, marginBottom: 8 }}>
+              Akun Pengujian UAT:
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+                paddingBottom: 6,
+                marginBottom: 6,
+                borderBottom: "1px dashed rgba(0, 0, 0, 0.12)",
+              }}
+            >
+              <div>
+                <strong>Admin:</strong> <code>vanesh</code> ·{" "}
+                <code>password123</code>
+              </div>
+              <button
+                type="button"
+                onClick={() => fillCredential("vanesh", "password123")}
+                disabled={loading}
+                style={{
+                  background: "none",
+                  border: "1px solid currentColor",
+                  borderRadius: 4,
+                  padding: "2px 8px",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  color: "inherit",
+                  flexShrink: 0,
+                }}
+              >
+                Isi
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <div>
+                <strong>IFK Manado:</strong> <code>ifk.manado</code> ·{" "}
+                <code>password123</code>
+              </div>
+              <button
+                type="button"
+                onClick={() => fillCredential("ifk.manado", "password123")}
+                disabled={loading}
+                style={{
+                  background: "none",
+                  border: "1px solid currentColor",
+                  borderRadius: 4,
+                  padding: "2px 8px",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  color: "inherit",
+                  flexShrink: 0,
+                }}
+              >
+                Isi
+              </button>
+            </div>
           </div>
         </div>
       </div>
