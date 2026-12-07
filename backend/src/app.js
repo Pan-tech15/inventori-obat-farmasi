@@ -69,7 +69,9 @@ app.post("/api/auth/login", async (req, res) => {
         aksi: "LOGIN_GAGAL",
         entitas: rawUsername || "(kosong)",
         alasan: `Username tidak ditemukan | IP: ${clientIp}`,
-      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+      }).catch((e) =>
+        console.error("[auth/login] Gagal catat audit:", e.message),
+      );
 
       return res.status(401).json({ message: "Username atau password salah" });
     }
@@ -82,7 +84,9 @@ app.post("/api/auth/login", async (req, res) => {
         aksi: "LOGIN_DITOLAK",
         entitas: user.username,
         alasan: `Akun nonaktif mencoba masuk | IP: ${clientIp}`,
-      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+      }).catch((e) =>
+        console.error("[auth/login] Gagal catat audit:", e.message),
+      );
 
       return res.status(403).json({ message: "Akun Anda nonaktif" });
     }
@@ -96,7 +100,9 @@ app.post("/api/auth/login", async (req, res) => {
         aksi: "LOGIN_GAGAL",
         entitas: user.username,
         alasan: `Password salah | IP: ${clientIp}`,
-      }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+      }).catch((e) =>
+        console.error("[auth/login] Gagal catat audit:", e.message),
+      );
 
       return res.status(401).json({ message: "Username atau password salah" });
     }
@@ -115,7 +121,9 @@ app.post("/api/auth/login", async (req, res) => {
       aksi: "LOGIN_BERHASIL",
       entitas: user.username,
       alasan: `Login berhasil (${user.role}) | IP: ${clientIp}`,
-    }).catch((e) => console.error("[auth/login] Gagal catat audit:", e.message));
+    }).catch((e) =>
+      console.error("[auth/login] Gagal catat audit:", e.message),
+    );
 
     // 6. Kirim respon (tanpa password)
     res.json({
@@ -137,10 +145,14 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.use(errorMiddleware);
 
-// Jalankan Server
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`\n🚀 Server berjalan di http://localhost:${PORT}`);
-  console.log(`   Environment: ${process.env.NODE_ENV || "development"}`);
-  console.log(`   Database   : ${process.env.DB_NAME}\n`);
-});
+// Jalankan Server (hanya saat lokal)
+if (process.env.VERCEL !== "1") {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Server berjalan di http://localhost:${PORT}`);
+    console.log(`   Environment: ${process.env.NODE_ENV || "development"}`);
+    console.log(`   Database   : ${process.env.DB_NAME}\n`);
+  });
+}
+
+module.exports = app;
