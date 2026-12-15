@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Wireframe — Halaman Konfigurasi Aplikasi (Admin) | Aplikasi Online
+      Inventori Obat
+    </title>
+    <style>
+      :root {
+        --wf-bg: #ffffff;
+        --wf-surface: #ffffff;
+        --wf-subtle: #f8f8f8;
+        --wf-muted: #efefef;
+        --wf-border: #27272a;
+        --wf-border-light: #a1a1aa;
+        --wf-text: #18181b;
+        --wf-text-muted: #52525b;
+        --wf-dark: #18181b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        background-color: var(--wf-bg);
+        color: var(--wf-text);
+        font-size: 15px;
+        line-height: 1.5;
+        padding: 24px 16px;
+      }
+
+      /* KERANGKA UTAMA APLIKASI (SIDEBAR + MAIN AREA) */
+      .wireframe-layout {
+        max-width: 1400px;
+        margin: 0 auto;
+        border: 2px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+      }
+
+      /* PENANDA NOMOR KOMPONEN WIREFRAME */
+      .wf-target {
+        position: relative;
+        overflow: visible;
+      }
+
+      .wf-num {
+        position: absolute;
+        top: -15px;
+        right: 10px;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 7px;
+        background-color: #ffffff;
+        border: 2px solid #18181b;
+        border-radius: 5px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #18181b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        z-index: 30;
+        box-shadow: 2px 2px 0 #18181b;
+      }
+
+      .wf-num-left {
+        right: auto;
+        left: 14px;
+      }
+
+      /* SIDEBAR NAVIGASI (SESUAI MENU ADMIN PADA LAYOUT.JSX) */
+      .sidebar {
+        width: 242px;
+        flex-shrink: 0;
+        border-right: 2px solid var(--wf-border);
+        background-color: var(--wf-subtle);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 14px 14px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .brand-logo {
+        width: 34px;
+        height: 34px;
+        border: 2px solid var(--wf-border);
+        border-radius: 8px;
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-text {
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--wf-text);
+      }
+
+      .brand-text small {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--wf-text-muted);
+        margin-top: 2px;
+      }
+
+      .sidebar-nav {
+        padding: 8px 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+      }
+
+      .sidebar-section {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: var(--wf-text-muted);
+        padding: 10px 10px 3px;
+        text-transform: uppercase;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 6.5px 10px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--wf-text);
+        text-decoration: none;
+        border: 1.5px solid transparent;
+      }
+
+      .nav-item svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      .nav-item.active {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        border-color: var(--wf-dark);
+      }
+
+      .sidebar-footer {
+        padding: 11px 14px;
+        border-top: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--wf-text-muted);
+      }
+
+      .role-pill {
+        padding: 3px 10px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--wf-text);
+        background-color: var(--wf-subtle);
+      }
+
+      /* MAIN AREA (TOPBAR + CONTENT) */
+      .main-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      /* TOPBAR */
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 18px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .page-title {
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .breadcrumb-muted {
+        color: var(--wf-text-muted);
+        font-weight: 500;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-meta {
+        text-align: right;
+        line-height: 1.25;
+      }
+
+      .user-meta strong {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+
+      .user-meta span {
+        font-size: 12.5px;
+        color: var(--wf-text-muted);
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1.5px solid var(--wf-border);
+        background-color: var(--wf-muted);
+        font-weight: 800;
+        font-size: 14.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .btn-logout {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      /* KONTEN HALAMAN */
+      .content {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      /* HEADER HALAMAN */
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding-bottom: 14px;
+        border-bottom: 1.5px solid var(--wf-border);
+      }
+
+      .page-header h2 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin-bottom: 4px;
+      }
+
+      .page-header p {
+        color: var(--wf-text-muted);
+        font-size: 14px;
+      }
+
+      /* BUTTONS */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 15px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+        white-space: nowrap;
+      }
+
+      .btn-primary {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+      }
+
+      /* CARD CONTAINER */
+      .card {
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 8px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .card-header h3 {
+        font-size: 16.5px;
+        font-weight: 800;
+        color: var(--wf-text);
+        margin-bottom: 2px;
+      }
+
+      .card-header p {
+        font-size: 13px;
+        color: var(--wf-text-muted);
+      }
+
+      /* FORM GRID PARAMETER */
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px 18px;
+        padding-top: 4px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .form-group label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--wf-text);
+      }
+
+      .wf-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 11px;
+        font-size: 13.5px;
+        font-family: inherit;
+        font-weight: 700;
+        color: var(--wf-text);
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+      }
+
+      .form-group small {
+        font-size: 12px;
+        color: var(--wf-text-muted);
+        line-height: 1.35;
+      }
+
+      /* META GRID ZONA STATUS FEFO */
+      .meta-grid-box {
+        border: 1.5px dashed var(--wf-border-light);
+        border-radius: 8px;
+        padding: 14px;
+        background-color: var(--wf-subtle);
+        margin-top: 6px;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .meta-item {
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        padding: 11px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .meta-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--wf-text-muted);
+      }
+
+      .meta-value {
+        display: flex;
+        align-items: center;
+      }
+
+      /* BADGE WIREFRAME */
+      .badge {
+        display: inline-block;
+        padding: 3px 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1.5px solid var(--wf-border);
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+
+      .badge-plain {
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      .badge-dashed {
+        background-color: var(--wf-subtle);
+        border-style: dashed;
+        color: var(--wf-text);
+      }
+
+      .badge-solid {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+      }
+
+      /* BARIS AKSI BAWAH */
+      .form-actions {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        padding-top: 2px;
+      }
+
+      @media (max-width: 960px) {
+        .form-grid,
+        .meta-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wireframe-layout">
+      <!-- SIDEBAR NAVIGASI (SESUAI MENU ADMIN PADA LAYOUT.JSX) -->
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-brand">
+            <div class="brand-logo" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              Aplikasi Inventori
+              <small>Dinkes Prov. Sulawesi Utara</small>
+            </div>
+          </div>
+
+          <nav class="sidebar-nav">
+            <a href="#beranda" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Beranda Aplikasi</span>
+            </a>
+
+            <div class="sidebar-section">PEMANTAUAN</div>
+            <a href="#monitoring-dashboard" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9M13 17V5M8 17v-3" />
+              </svg>
+              <span>Beranda Pemantauan</span>
+            </a>
+            <a href="#monitoring-persediaan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span>Pemantauan Persediaan</span>
+            </a>
+            <a href="#monitoring-transaksi" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+              <span>Pemantauan Transaksi</span>
+            </a>
+            <a href="#monitoring-laporan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              <span>Laporan &amp; Ekspor</span>
+            </a>
+
+            <div class="sidebar-section">APLIKASI</div>
+            <a href="#pengguna" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>Manajemen Pengguna</span>
+            </a>
+            <a href="#master-obat" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"
+                />
+                <path d="m8.5 8.5 7 7" />
+              </svg>
+              <span>Master Data Obat</span>
+            </a>
+            <a href="#master-referensi" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                />
+                <line x1="7" y1="7" x2="7.01" y2="7" />
+              </svg>
+              <span>Master Referensi</span>
+            </a>
+            <a href="#konfigurasi" class="nav-item active">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                />
+              </svg>
+              <span>Konfigurasi Aplikasi</span>
+            </a>
+            <a href="#audit-trail" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Audit Trail</span>
+            </a>
+            <a href="#backup" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              </svg>
+              <span>Backup &amp; Restore</span>
+            </a>
+            <a href="#riwayat-login" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Riwayat Login</span>
+            </a>
+
+            <div class="sidebar-section">AKUN</div>
+            <a href="#profile" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profil Saya</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Hak Akses</span>
+          <span class="role-pill">Admin</span>
+        </div>
+      </aside>
+
+      <!-- AREA KONTEN UTAMA -->
+      <div class="main-area">
+        <!-- TOPBAR -->
+        <header class="topbar">
+          <div class="page-title">
+            <span class="breadcrumb-muted">Instalasi Farmasi</span>
+            <span class="breadcrumb-muted">/</span>
+            <span>Konfigurasi Aplikasi</span>
+          </div>
+
+          <div class="user-info">
+            <div class="user-meta">
+              <strong>Administrator</strong>
+              <span>Admin</span>
+            </div>
+            <div class="avatar">A</div>
+            <button type="button" class="btn-logout">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Keluar
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- HEADER HALAMAN -->
+          <div class="page-header">
+            <div>
+              <h2>Konfigurasi Parameter Aplikasi</h2>
+              <p>
+                Atur ambang notifikasi kedaluwarsa FEFO dan batas minimum
+                persediaan gudang.
+              </p>
+            </div>
+
+            <div class="wf-target">
+              <span class="wf-num" style="top: -15px; right: -8px">5</span>
+              <button type="button" class="btn btn-primary">
+                Simpan Konfigurasi
+              </button>
+            </div>
+          </div>
+
+          <!-- KARTU 1: AMBANG NOTIFIKASI KEDALUWARSA (FEFO) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>1. Ambang Notifikasi Kedaluwarsa (FEFO)</h3>
+                <p>
+                  Berlaku seragam untuk seluruh kategori obat Program dan Buffer
+                </p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group wf-target">
+                <span class="wf-num">1</span>
+                <label>Ambang Peringatan Awal (bulan) *</label>
+                <input type="text" class="wf-input" value="8" readonly />
+                <small
+                  >Ditandai lencana kuning pada dashboard dan kartu stok</small
+                >
+              </div>
+
+              <div class="form-group wf-target">
+                <span class="wf-num">2</span>
+                <label>Ambang Kritis (bulan) *</label>
+                <input type="text" class="wf-input" value="6" readonly />
+                <small
+                  >Ditandai lencana merah sebagai prioritas distribusi
+                  segera</small
+                >
+              </div>
+            </div>
+
+            <!-- PRATINJAU ZONA STATUS KEDALUWARSA FEFO -->
+            <div class="meta-grid-box wf-target">
+              <span class="wf-num wf-num-left">3</span>
+              <div class="meta-grid">
+                <div class="meta-item">
+                  <div class="meta-label">Zona Aman (Hijau)</div>
+                  <div class="meta-value">
+                    <span class="badge badge-plain">&gt; 8 bulan</span>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <div class="meta-label">Zona Peringatan (Kuning)</div>
+                  <div class="meta-value">
+                    <span class="badge badge-dashed">7 &ndash; 8 bulan</span>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <div class="meta-label">Zona Kritis (Merah)</div>
+                  <div class="meta-value">
+                    <span class="badge badge-solid">&le; 6 bulan</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KARTU 2: PARAMETER BATAS MINIMUM PERSEDIAAN -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>2. Parameter Batas Minimum Persediaan</h3>
+                <p>
+                  Acuan default buffer stok sebelum sistem memicu peringatan
+                  stok menipis
+                </p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group wf-target">
+                <span class="wf-num">4</span>
+                <label>Batas Minimum Stok Default (bulan pemakaian) *</label>
+                <input type="text" class="wf-input" value="3" readonly />
+                <small
+                  >Digunakan apabila item obat belum memiliki stok minimum
+                  spesifik</small
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- BARIS AKSI BAWAH -->
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary">
+              Simpan Konfigurasi
+            </button>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

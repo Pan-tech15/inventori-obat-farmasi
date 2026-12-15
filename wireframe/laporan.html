@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Wireframe — Halaman Profil Saya (Semua Pengguna) | Aplikasi Inventori
+    </title>
+    <style>
+      :root {
+        --wf-bg: #ffffff;
+        --wf-surface: #ffffff;
+        --wf-subtle: #f8f8f8;
+        --wf-muted: #efefef;
+        --wf-border: #27272a;
+        --wf-border-light: #a1a1aa;
+        --wf-text: #18181b;
+        --wf-text-muted: #52525b;
+        --wf-dark: #18181b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        background-color: var(--wf-bg);
+        color: var(--wf-text);
+        font-size: 15.5px;
+        line-height: 1.55;
+        padding: 24px 16px;
+      }
+
+      /* KERANGKA UTAMA APLIKASI (SIDEBAR + MAIN AREA) */
+      .wireframe-layout {
+        max-width: 1400px;
+        margin: 0 auto;
+        border: 2px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+      }
+
+      /* PENANDA NOMOR KOMPONEN WIREFRAME */
+      .wf-target {
+        position: relative;
+      }
+
+      .wf-num {
+        position: absolute;
+        top: -15px;
+        right: 10px;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 7px;
+        background-color: #ffffff;
+        border: 2px solid #18181b;
+        border-radius: 5px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #18181b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        z-index: 20;
+        box-shadow: 2px 2px 0 #18181b;
+      }
+
+      .wf-num-left {
+        right: auto;
+        left: 14px;
+      }
+
+      /* SIDEBAR NAVIGASI */
+      .sidebar {
+        width: 235px;
+        flex-shrink: 0;
+        border-right: 2px solid var(--wf-border);
+        background-color: var(--wf-subtle);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 14px 16px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .brand-logo {
+        width: 36px;
+        height: 36px;
+        border: 2px solid var(--wf-border);
+        border-radius: 8px;
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-text {
+        font-size: 16.5px;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--wf-text);
+      }
+
+      .brand-text small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--wf-text-muted);
+        margin-top: 2px;
+      }
+
+      .sidebar-nav {
+        padding: 10px 10px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+
+      .sidebar-section {
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: var(--wf-text-muted);
+        padding: 12px 10px 4px;
+        text-transform: uppercase;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--wf-text);
+        text-decoration: none;
+        border: 1.5px solid transparent;
+      }
+
+      .nav-item svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+
+      .nav-item.active {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        border-color: var(--wf-dark);
+      }
+
+      .sidebar-footer {
+        padding: 12px 14px;
+        border-top: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--wf-text-muted);
+      }
+
+      .role-pill {
+        padding: 3px 10px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--wf-text);
+        background-color: var(--wf-subtle);
+      }
+
+      /* MAIN AREA (TOPBAR + CONTENT) */
+      .main-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      /* TOPBAR */
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 18px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .page-title {
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .breadcrumb-muted {
+        color: var(--wf-text-muted);
+        font-weight: 500;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-meta {
+        text-align: right;
+        line-height: 1.25;
+      }
+
+      .user-meta strong {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+
+      .user-meta span {
+        font-size: 12.5px;
+        color: var(--wf-text-muted);
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1.5px solid var(--wf-border);
+        background-color: var(--wf-muted);
+        font-weight: 800;
+        font-size: 14.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .btn-logout {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      /* KONTEN HALAMAN */
+      .content {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      /* HEADER HALAMAN */
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1.5px solid var(--wf-border);
+      }
+
+      .page-header h2 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin-bottom: 4px;
+      }
+
+      .page-header p {
+        color: var(--wf-text-muted);
+        font-size: 14.5px;
+      }
+
+      /* CARD CONTAINER */
+      .card {
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 8px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .card-header h3 {
+        font-size: 16.5px;
+        font-weight: 800;
+        color: var(--wf-text);
+        margin-bottom: 2px;
+      }
+
+      .card-header p {
+        font-size: 13.5px;
+        color: var(--wf-text-muted);
+      }
+
+      /* FORM GRIDS */
+      .form-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .form-group.full {
+        grid-column: 1 / -1;
+      }
+
+      .form-group label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--wf-text);
+      }
+
+      .wf-input {
+        height: 38px;
+        padding: 0 12px;
+        font-family: inherit;
+        font-size: 13.5px;
+        color: var(--wf-text);
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        width: 100%;
+      }
+
+      .wf-input::placeholder {
+        color: var(--wf-text-muted);
+      }
+
+      .wf-input:disabled {
+        background-color: var(--wf-muted);
+        border-color: var(--wf-border-light);
+        color: var(--wf-text);
+        font-weight: 600;
+      }
+
+      .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 4px;
+      }
+
+      /* BUTTONS */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 9px 16px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+        white-space: nowrap;
+      }
+
+      .btn-primary {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1.5px solid var(--wf-border);
+        background-color: var(--wf-subtle);
+        color: var(--wf-text);
+      }
+
+      @media (max-width: 1100px) {
+        .form-grid-3,
+        .form-grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wireframe-layout">
+      <!-- SIDEBAR NAVIGASI -->
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-brand">
+            <div class="brand-logo" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              Aplikasi Inventori
+              <small>Dinkes Prov. Sulawesi Utara</small>
+            </div>
+          </div>
+
+          <nav class="sidebar-nav">
+            <a href="#beranda" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Beranda</span>
+            </a>
+
+            <div class="sidebar-section">OPERASIONAL</div>
+            <a href="#permintaan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                <path
+                  d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+                />
+              </svg>
+              <span>Permintaan</span>
+            </a>
+            <a href="#penerimaan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span>Penerimaan Obat</span>
+            </a>
+            <a href="#sbbk" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+              <span>SBBK / Distribusi</span>
+            </a>
+            <a href="#stok" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"
+                />
+                <path d="m8.5 8.5 7 7" />
+              </svg>
+              <span>Persediaan &amp; Stok</span>
+            </a>
+
+            <div class="sidebar-section">PELAPORAN &amp; AKUN</div>
+            <a href="#laporan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9M13 17V5M8 17v-3" />
+              </svg>
+              <span>Laporan</span>
+            </a>
+            <a href="#profil" class="nav-item active">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profil Saya</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Hak Akses</span>
+          <span class="role-pill">Semua Tipe User</span>
+        </div>
+      </aside>
+
+      <!-- AREA KONTEN UTAMA -->
+      <div class="main-area">
+        <!-- TOPBAR -->
+        <header class="topbar">
+          <div class="page-title">
+            <span class="breadcrumb-muted">Aplikasi Inventori</span>
+            <span class="breadcrumb-muted">/</span>
+            <span>Profil Saya</span>
+          </div>
+
+          <div class="user-info">
+            <div class="user-meta">
+              <strong>Nama Pengguna</strong>
+              <span>Role Pengguna</span>
+            </div>
+            <div class="avatar">U</div>
+            <button type="button" class="btn-logout">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Keluar
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- HEADER HALAMAN -->
+          <div class="page-header">
+            <div>
+              <h2>Profil Saya</h2>
+              <p>Informasi akun dan ubah password.</p>
+            </div>
+          </div>
+
+          <!-- KARTU 1: INFORMASI AKUN -->
+          <div class="card wf-target">
+            <span class="wf-num wf-num-left">1</span>
+            <div class="card-header">
+              <div>
+                <h3>Informasi Akun</h3>
+                <p>Identitas akun yang sedang aktif masuk ke dalam sistem</p>
+              </div>
+              <span class="badge">Read-Only</span>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label>Nama</label>
+                <input
+                  type="text"
+                  class="wf-input"
+                  value="Pengguna Sistem"
+                  disabled
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Username</label>
+                <input
+                  type="text"
+                  class="wf-input"
+                  value="pengguna.sistem"
+                  disabled
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Role</label>
+                <input
+                  type="text"
+                  class="wf-input"
+                  value="Admin / Operator / Kab-Kota / Pimpinan"
+                  disabled
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- KARTU 2: UBAH PASSWORD -->
+          <div class="card wf-target">
+            <span class="wf-num wf-num-left">2</span>
+            <div class="card-header">
+              <div>
+                <h3>Ubah Password</h3>
+                <p>
+                  Perbarui kata sandi akun secara berkala untuk menjaga keamanan
+                  akses
+                </p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group full">
+                <label>Password Lama</label>
+                <input
+                  type="password"
+                  class="wf-input"
+                  placeholder="Masukkan password lama saat ini..."
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Password Baru</label>
+                <input
+                  type="password"
+                  class="wf-input"
+                  placeholder="Masukkan password baru (minimal 6 karakter)..."
+                />
+              </div>
+
+              <div class="form-group">
+                <label>Konfirmasi Password Baru</label>
+                <input
+                  type="password"
+                  class="wf-input"
+                  placeholder="Ketik ulang password baru..."
+                />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <div class="wf-target">
+                <span class="wf-num" style="top: -15px; right: -8px">3</span>
+                <button type="button" class="btn btn-primary">
+                  Simpan Password
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

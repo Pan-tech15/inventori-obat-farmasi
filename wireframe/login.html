@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe — Halaman Login Aplikasi Inventori Obat</title>
+    <style>
+      :root {
+        --wf-bg: #ffffff;
+        --wf-surface: #ffffff;
+        --wf-subtle: #f8f8f8;
+        --wf-muted: #efefef;
+        --wf-border: #27272a;
+        --wf-border-light: #a1a1aa;
+        --wf-text: #18181b;
+        --wf-text-muted: #52525b;
+        --wf-dark: #18181b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        background-color: var(--wf-bg);
+        color: var(--wf-text);
+        font-size: 15.5px;
+        line-height: 1.55;
+        padding: 36px 24px;
+      }
+
+      /* SHELL UTAMA HALAMAN LOGIN (SPLIT SCREEN) */
+      .wireframe-login {
+        max-width: 1320px;
+        margin: 0 auto;
+        border: 2px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+        min-height: 760px;
+      }
+
+      /* PENANDA NOMOR KOMPONEN WIREFRAME */
+      .wf-target {
+        position: relative;
+      }
+
+      .wf-num {
+        position: absolute;
+        top: -15px;
+        right: 12px;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 7px;
+        background-color: #ffffff;
+        border: 2px solid var(--wf-dark);
+        border-radius: 5px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--wf-dark);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        z-index: 20;
+        box-shadow: 2px 2px 0 var(--wf-dark);
+      }
+
+      .wf-num-left {
+        right: auto;
+        left: 16px;
+      }
+
+      /* PANEL KIRI: IDENTITAS & FITUR UTAMA */
+      .login-hero {
+        flex: 1.1;
+        background-color: var(--wf-subtle);
+        border-right: 2px solid var(--wf-border);
+        padding: 44px 44px 32px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .login-hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        font-size: 12.5px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--wf-text);
+        margin-bottom: 20px;
+      }
+
+      .login-hero h2 {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: var(--wf-text);
+        margin-bottom: 10px;
+      }
+
+      .hero-desc {
+        font-size: 15.5px;
+        color: var(--wf-text-muted);
+        max-width: 520px;
+        margin-bottom: 32px;
+      }
+
+      .login-features {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .login-feature-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 14px 16px;
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 8px;
+      }
+
+      .login-feature-icon {
+        width: 38px;
+        height: 38px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 7px;
+        background-color: var(--wf-muted);
+        color: var(--wf-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+
+      .login-feature-item strong {
+        display: block;
+        font-size: 15.5px;
+        font-weight: 800;
+        color: var(--wf-text);
+        margin-bottom: 2px;
+      }
+
+      .login-feature-item span {
+        display: block;
+        font-size: 14px;
+        color: var(--wf-text-muted);
+        line-height: 1.45;
+      }
+
+      .login-hero-footer {
+        padding-top: 24px;
+        border-top: 1px solid var(--wf-border-light);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--wf-text-muted);
+      }
+
+      /* PANEL KANAN: FORMULIR AUTENTIKASI */
+      .login-form-side {
+        flex: 1;
+        background-color: var(--wf-surface);
+        padding: 44px 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 470px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 10px;
+        padding: 32px 30px;
+        background-color: var(--wf-surface);
+      }
+
+      .login-card h1 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: var(--wf-text);
+        margin-bottom: 4px;
+      }
+
+      .login-card .subtitle {
+        font-size: 15px;
+        color: var(--wf-text-muted);
+        margin-bottom: 26px;
+        padding-bottom: 16px;
+        border-bottom: 1.5px solid var(--wf-border);
+      }
+
+      .form-group {
+        margin-bottom: 22px;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--wf-text);
+        margin-bottom: 8px;
+      }
+
+      .input-box {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .wf-input {
+        width: 100%;
+        padding: 11px 14px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--wf-text);
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+      }
+
+      .wf-input-pass {
+        padding-right: 78px;
+        letter-spacing: 0.08em;
+      }
+
+      .btn-toggle-pass {
+        position: absolute;
+        right: 10px;
+        padding: 4px 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--wf-text);
+        background-color: var(--wf-subtle);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 5px;
+      }
+
+      .btn-submit {
+        width: 100%;
+        padding: 12px 16px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 800;
+        color: #ffffff;
+        background-color: var(--wf-dark);
+        border: 2px solid var(--wf-dark);
+        border-radius: 6px;
+        margin-top: 6px;
+        text-align: center;
+      }
+
+      /* KOTAK KREDENSIAL PENGUJIAN UAT */
+      .hint-box {
+        margin-top: 26px;
+        padding: 16px 18px;
+        background-color: var(--wf-subtle);
+        border: 1.5px dashed var(--wf-border);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--wf-text);
+      }
+
+      .hint-title {
+        display: block;
+        font-size: 14px;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+
+      .hint-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .hint-item {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 13.5px;
+      }
+
+      code {
+        font-family: "Courier New", monospace;
+        font-size: 13px;
+        font-weight: 700;
+        background-color: var(--wf-surface);
+        border: 1px solid var(--wf-border);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      @media (max-width: 960px) {
+        .wireframe-login {
+          flex-direction: column;
+        }
+        .login-hero {
+          border-right: none;
+          border-bottom: 2px solid var(--wf-border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wireframe-login">
+      <!-- 1. PANEL KIRI: IDENTITAS & RINGKASAN FITUR APLIKASI -->
+      <div class="login-hero wf-target">
+        <div>
+          <div class="login-hero-badge">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+            </svg>
+          </div>
+
+          <h2>Aplikasi Inventori Obat</h2>
+          <p class="hero-desc">
+            Platform pengelolaan persediaan obat Buffer dan Program berbasis
+            batch dan pemantauan kedaluwarsa FEFO.
+          </p>
+
+          <div class="login-features">
+            <div class="login-feature-item">
+              <div class="login-feature-icon" aria-hidden="true">
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
+              <div>
+                <strong>Kendali Mutu &amp; FEFO Otomatis</strong>
+                <span>Pelacakan per nomor batch dan informasi kedaluwarsa</span>
+              </div>
+            </div>
+
+            <div class="login-feature-item">
+              <div class="login-feature-icon" aria-hidden="true">
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <rect x="1" y="3" width="15" height="13" />
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                  <circle cx="5.5" cy="18.5" r="2.5" />
+                  <circle cx="18.5" cy="18.5" r="2.5" />
+                </svg>
+              </div>
+              <div>
+                <strong>Distribusi SBBK &amp; Kartu Stok Real-Time</strong>
+                <span>
+                  Penerbitan Surat Bukti Barang Keluar terhubung langsung dengan
+                  mutasi stok.
+                </span>
+              </div>
+            </div>
+
+            <div class="login-feature-item">
+              <div class="login-feature-icon" aria-hidden="true">
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                  />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+              </div>
+              <div>
+                <strong>Audit Trail &amp; Pelaporan Akuntabel</strong>
+                <span>Rekam jejak perubahan stok dan ekspor laporan</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-hero-footer">
+          &copy; 2026 Dinas Kesehatan Provinsi Sulawesi Utara &mdash; Instalasi
+          Farmasi
+        </div>
+      </div>
+
+      <!-- PANEL KANAN: FORMULIR AUTENTIKASI -->
+      <div class="login-form-side">
+        <div class="login-card">
+          <h1>Masuk ke Aplikasi</h1>
+          <p class="subtitle">Dinas Kesehatan Provinsi Sulawesi Utara</p>
+
+          <form onsubmit="return false;">
+            <!-- 2. KOLOM USERNAME -->
+            <div class="form-group">
+              <label for="wf-username">Username</label>
+              <div class="input-box wf-target">
+                <span class="wf-num">1</span>
+                <input
+                  id="wf-username"
+                  type="text"
+                  class="wf-input"
+                  value="xxxxxxx"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <!-- 3 & 4. KOLOM PASSWORD + TOMBOL LIHAT/TUTUP -->
+            <div class="form-group">
+              <label for="wf-password">Password</label>
+              <div class="input-box wf-target">
+                <span class="wf-num" style="right: 88px">2</span>
+                <input
+                  id="wf-password"
+                  type="password"
+                  class="wf-input wf-input-pass"
+                  value="password123"
+                  readonly
+                />
+                <button type="button" class="btn-toggle-pass wf-target">
+                  <span class="wf-num" style="top: -22px; right: -4px">3</span>
+                  Lihat
+                </button>
+              </div>
+            </div>
+
+            <!-- 5. TOMBOL MASUK KE APLIKASI -->
+            <div class="wf-target">
+              <span class="wf-num">4</span>
+              <button type="submit" class="btn-submit">
+                Masuk ke Aplikasi
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Wireframe — Halaman Kartu Stok (Operator) | Aplikasi Inventori
+    </title>
+    <style>
+      :root {
+        --wf-bg: #ffffff;
+        --wf-surface: #ffffff;
+        --wf-subtle: #f8f8f8;
+        --wf-muted: #efefef;
+        --wf-border: #27272a;
+        --wf-border-light: #a1a1aa;
+        --wf-text: #18181b;
+        --wf-text-muted: #52525b;
+        --wf-dark: #18181b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        background-color: var(--wf-bg);
+        color: var(--wf-text);
+        font-size: 15.5px;
+        line-height: 1.55;
+        padding: 24px 16px;
+      }
+
+      /* KERANGKA UTAMA APLIKASI (SIDEBAR + MAIN AREA) */
+      .wireframe-layout {
+        max-width: 1400px;
+        margin: 0 auto;
+        border: 2px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+      }
+
+      /* PENANDA NOMOR KOMPONEN WIREFRAME */
+      .wf-target {
+        position: relative;
+      }
+
+      .wf-num {
+        position: absolute;
+        top: -15px;
+        right: 10px;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 7px;
+        background-color: #ffffff;
+        border: 2px solid #18181b;
+        border-radius: 5px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #18181b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        z-index: 20;
+        box-shadow: 2px 2px 0 #18181b;
+      }
+
+      .wf-num-left {
+        right: auto;
+        left: 14px;
+      }
+
+      /* SIDEBAR NAVIGASI */
+      .sidebar {
+        width: 235px;
+        flex-shrink: 0;
+        border-right: 2px solid var(--wf-border);
+        background-color: var(--wf-subtle);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 14px 16px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .brand-logo {
+        width: 36px;
+        height: 36px;
+        border: 2px solid var(--wf-border);
+        border-radius: 8px;
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-text {
+        font-size: 16.5px;
+        font-weight: 800;
+        line-height: 1.25;
+        color: var(--wf-text);
+      }
+
+      .brand-text small {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--wf-text-muted);
+        margin-top: 2px;
+      }
+
+      .sidebar-nav {
+        padding: 10px 10px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+
+      .sidebar-section {
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: var(--wf-text-muted);
+        padding: 12px 10px 4px;
+        text-transform: uppercase;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--wf-text);
+        text-decoration: none;
+        border: 1.5px solid transparent;
+      }
+
+      .nav-item svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+
+      .nav-item.active {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+        border-color: var(--wf-dark);
+      }
+
+      .sidebar-footer {
+        padding: 12px 14px;
+        border-top: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--wf-text-muted);
+      }
+
+      .role-pill {
+        padding: 3px 10px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--wf-text);
+        background-color: var(--wf-subtle);
+      }
+
+      /* MAIN AREA (TOPBAR + CONTENT) */
+      .main-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      /* TOPBAR */
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 18px;
+        border-bottom: 1.5px solid var(--wf-border);
+        background-color: var(--wf-surface);
+      }
+
+      .page-title {
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .breadcrumb-muted {
+        color: var(--wf-text-muted);
+        font-weight: 500;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-meta {
+        text-align: right;
+        line-height: 1.25;
+      }
+
+      .user-meta strong {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+
+      .user-meta span {
+        font-size: 12.5px;
+        color: var(--wf-text-muted);
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1.5px solid var(--wf-border);
+        background-color: var(--wf-muted);
+        font-weight: 800;
+        font-size: 14.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .btn-logout {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      /* KONTEN HALAMAN */
+      .content {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      /* HEADER HALAMAN */
+      .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1.5px solid var(--wf-border);
+      }
+
+      .page-header h2 {
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin-bottom: 4px;
+      }
+
+      .page-header p {
+        color: var(--wf-text-muted);
+        font-size: 14.5px;
+        max-width: 820px;
+      }
+
+      /* CARD CONTAINER */
+      .card {
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 8px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .section-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--wf-text);
+      }
+
+      /* FORM GRID FILTER */
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .form-group label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--wf-text);
+      }
+
+      .wf-select {
+        height: 36px;
+        padding: 0 10px;
+        font-family: inherit;
+        font-size: 13.5px;
+        color: var(--wf-text);
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+      }
+
+      .wf-select-sm {
+        height: 30px;
+        padding: 0 8px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--wf-text);
+        background-color: var(--wf-surface);
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+      }
+
+      /* PERIODE PILIHAN & RENTANG TANGGAL */
+      .periode-box {
+        padding-top: 10px;
+        border-top: 1px dashed var(--wf-border-light);
+      }
+
+      .periode-label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--wf-text-muted);
+        margin-bottom: 8px;
+      }
+
+      .periode-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .date-range-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border: 1.5px dashed var(--wf-border-light);
+        border-radius: 6px;
+        background-color: var(--wf-subtle);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--wf-text-muted);
+      }
+
+      .date-range-box input[type="date"] {
+        height: 28px;
+        padding: 0 7px;
+        font-family: inherit;
+        font-size: 12.5px;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 5px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      /* BUTTONS */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        font-size: 13.5px;
+        font-weight: 700;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+        white-space: nowrap;
+      }
+
+      .btn-primary {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+      }
+
+      .btn-sm {
+        padding: 5px 10px;
+        font-size: 12.5px;
+        line-height: 1.25;
+      }
+
+      /* CARD HEADER BAR */
+      .card-top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .card-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* TABLES — RAPAT & TAMPIL PENUH SAMPAI SISI KANAN */
+      .table-wrap {
+        width: 100%;
+        border: 1.5px solid var(--wf-border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      th {
+        text-align: left;
+        padding: 8px 5px;
+        background-color: var(--wf-muted);
+        border-bottom: 1.5px solid var(--wf-border);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.01em;
+        line-height: 1.25;
+        color: var(--wf-text);
+      }
+
+      td {
+        padding: 8px 5px;
+        border-bottom: 1px solid #d4d4d8;
+        vertical-align: middle;
+        line-height: 1.35;
+        word-wrap: break-word;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .num-col {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .rekap-row td {
+        background-color: var(--wf-subtle);
+        border-top: 1.5px solid var(--wf-border);
+        font-weight: 800;
+      }
+
+      code {
+        display: inline-block;
+        font-family: "Courier New", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        background-color: var(--wf-subtle);
+        border: 1px solid var(--wf-border-light);
+        padding: 1px 4px;
+        border-radius: 4px;
+      }
+
+      /* BADGE WIREFRAME */
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        font-size: 11px;
+        font-weight: 700;
+        border-radius: 999px;
+        border: 1.5px solid var(--wf-border);
+        line-height: 1.25;
+        text-align: center;
+      }
+
+      .badge-solid {
+        background-color: var(--wf-dark);
+        color: #ffffff;
+      }
+
+      .badge-dashed {
+        background-color: var(--wf-subtle);
+        border-style: dashed;
+        color: var(--wf-text);
+      }
+
+      .badge-plain {
+        background-color: var(--wf-surface);
+        color: var(--wf-text);
+      }
+
+      @media (max-width: 1100px) {
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wireframe-layout">
+      <!-- SIDEBAR NAVIGASI -->
+      <aside class="sidebar">
+        <div>
+          <div class="sidebar-brand">
+            <div class="brand-logo" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              Aplikasi Inventori
+              <small>Dinkes Prov. Sulawesi Utara</small>
+            </div>
+          </div>
+
+          <nav class="sidebar-nav">
+            <a href="#beranda" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Beranda</span>
+            </a>
+
+            <div class="sidebar-section">PERMINTAAN</div>
+            <a href="#permintaan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                <path
+                  d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+                />
+              </svg>
+              <span>Permintaan Kab/Kota</span>
+            </a>
+
+            <div class="sidebar-section">TRANSAKSI</div>
+            <a href="#penerimaan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span>Penerimaan Obat</span>
+            </a>
+            <a href="#sbbk" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+              <span>SBBK / Distribusi</span>
+            </a>
+
+            <div class="sidebar-section">PERSEDIAAN</div>
+            <a href="#stok" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"
+                />
+                <path d="m8.5 8.5 7 7" />
+              </svg>
+              <span>Stok &amp; Batch</span>
+            </a>
+            <a href="#kartu-stok" class="nav-item active">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              <span>Kartu Stok</span>
+            </a>
+            <a href="#karantina" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span>Peringatan Kedaluwarsa</span>
+            </a>
+
+            <div class="sidebar-section">PENYESUAIAN</div>
+            <a href="#penyesuaian" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+              </svg>
+              <span>Stock Opname</span>
+            </a>
+
+            <div class="sidebar-section">RIWAYAT</div>
+            <a href="#riwayat" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+              <span>Riwayat Transaksi</span>
+            </a>
+
+            <div class="sidebar-section">LAINNYA</div>
+            <a href="#laporan" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9M13 17V5M8 17v-3" />
+              </svg>
+              <span>Laporan</span>
+            </a>
+            <a href="#profil" class="nav-item">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profil Saya</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <span>Hak Akses</span>
+          <span class="role-pill">Operator</span>
+        </div>
+      </aside>
+
+      <!-- AREA KONTEN UTAMA -->
+      <div class="main-area">
+        <!-- TOPBAR -->
+        <header class="topbar">
+          <div class="page-title">
+            <span class="breadcrumb-muted">Instalasi Farmasi</span>
+            <span class="breadcrumb-muted">/</span>
+            <span>Kartu Stok</span>
+          </div>
+
+          <div class="user-info">
+            <div class="user-meta">
+              <strong>Operator Farmasi</strong>
+              <span>Operator</span>
+            </div>
+            <div class="avatar">O</div>
+            <button type="button" class="btn-logout">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              Keluar
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <!-- HEADER HALAMAN -->
+          <div class="page-header">
+            <div>
+              <h2>Kartu Stok</h2>
+            </div>
+            <div style="padding-top: 6px">
+              <button type="button" class="btn">Kembali ke Stok</button>
+            </div>
+          </div>
+
+          <!-- KARTU 1: FILTER DATA & PERIODE LAPORAN -->
+          <div class="card wf-target">
+            <span class="wf-num wf-num-left">1</span>
+            <div class="section-title">Filter Data</div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Jenis Obat</label>
+                <select class="wf-select">
+                  <option>Buffer</option>
+                  <option>Semua Jenis</option>
+                  <option>Program</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Obat</label>
+                <select class="wf-select">
+                  <option>Paracetamol 500 mg Tablet</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Batch (Spesifik)</label>
+                <select class="wf-select">
+                  <option>Semua Batch (2)</option>
+                  <option>BCH-2026-10 &mdash; exp 2028-08-30</option>
+                  <option>BCH-2026-14 &mdash; exp 2028-11-15</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="periode-box">
+              <span class="periode-label">Periode Laporan</span>
+              <div class="periode-controls">
+                <button type="button" class="btn btn-sm btn-primary">
+                  Tahunan 2026
+                </button>
+                <button type="button" class="btn btn-sm">
+                  Semester I 2026
+                </button>
+                <button type="button" class="btn btn-sm">
+                  Semester II 2026
+                </button>
+                <button type="button" class="btn btn-sm">Triwulan I</button>
+                <button type="button" class="btn btn-sm">Triwulan II</button>
+                <button type="button" class="btn btn-sm">Triwulan III</button>
+                <button type="button" class="btn btn-sm">Triwulan IV</button>
+
+                <div class="date-range-box">
+                  <span>Tanggal:</span>
+                  <input type="date" value="2026-01-01" />
+                  <span>s/d</span>
+                  <input type="date" value="2026-12-31" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KARTU 2: RINGKASAN PER BATCH (CONTOH FORMAT LAPORAN TAHUNAN 2026) -->
+          <div class="card wf-target">
+            <span class="wf-num wf-num-left">2</span>
+            <div class="section-title">
+              Ringkasan per Batch &mdash; Tahunan 2026
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 15%">Batch</th>
+                    <th style="width: 13%">Expiry</th>
+                    <th style="width: 12%">Status</th>
+                    <th style="width: 15%" class="num-col">
+                      Saldo Awal Periode
+                    </th>
+                    <th style="width: 14%" class="num-col">Total Masuk</th>
+                    <th style="width: 14%" class="num-col">Total Keluar</th>
+                    <th style="width: 17%" class="num-col">
+                      Saldo Akhir Periode
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>BCH-2026-10</code></td>
+                    <td>2028-08-30</td>
+                    <td><span class="badge badge-plain">626 hari</span></td>
+                    <td class="num-col">2.000</td>
+                    <td class="num-col">+5.000</td>
+                    <td class="num-col">-2.000</td>
+                    <td class="num-col"><strong>5.000</strong></td>
+                  </tr>
+                  <tr>
+                    <td><code>BCH-2026-14</code></td>
+                    <td>2028-11-15</td>
+                    <td><span class="badge badge-plain">703 hari</span></td>
+                    <td class="num-col">0</td>
+                    <td class="num-col">+3.000</td>
+                    <td class="num-col">-500</td>
+                    <td class="num-col"><strong>2.500</strong></td>
+                  </tr>
+                  <tr class="rekap-row">
+                    <td colspan="3">REKAP TOTAL</td>
+                    <td class="num-col">2.000</td>
+                    <td class="num-col">+8.000</td>
+                    <td class="num-col">-2.500</td>
+                    <td class="num-col">7.500</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- KARTU 3: RIWAYAT TRANSAKSI (CONTOH FORMAT LAPORAN TAHUNAN 2026) -->
+          <div class="card">
+            <div class="card-top-bar">
+              <div class="section-title">
+                Riwayat Transaksi &mdash; Tahunan 2026
+              </div>
+
+              <div class="card-actions">
+                <select class="wf-select-sm">
+                  <option>Semua Jenis Transaksi</option>
+                  <option>Penerimaan</option>
+                  <option>SBBK</option>
+                  <option>Adjustment</option>
+                </select>
+
+                <button type="button" class="btn btn-sm wf-target">
+                  <span class="wf-num">4</span>
+                  Ekspor CSV
+                </button>
+
+                <button type="button" class="btn btn-sm wf-target">
+                  <span class="wf-num">5</span>
+                  Cetak PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="wf-target">
+              <span class="wf-num wf-num-left">3</span>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 10.5%">Tanggal</th>
+                      <th style="width: 10.5%">Jenis</th>
+                      <th style="width: 15.5%">Referensi</th>
+                      <th style="width: 15.5%">Obat</th>
+                      <th style="width: 11.5%">Batch</th>
+                      <th style="width: 7.5%" class="num-col">Masuk</th>
+                      <th style="width: 7.5%" class="num-col">Keluar</th>
+                      <th style="width: 7.5%" class="num-col">Saldo</th>
+                      <th style="width: 14%">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>2026-03-12</td>
+                      <td><span class="badge badge-solid">Penerimaan</span></td>
+                      <td><code>SPB/2026/III/004</code></td>
+                      <td>Paracetamol 500 mg Tablet</td>
+                      <td><code>BCH-2026-10</code></td>
+                      <td class="num-col">+5.000</td>
+                      <td class="num-col">-</td>
+                      <td class="num-col"><strong>7.000</strong></td>
+                      <td>Penerimaan APBN Kemenkes</td>
+                    </tr>
+                    <tr>
+                      <td>2026-08-19</td>
+                      <td><span class="badge badge-solid">Penerimaan</span></td>
+                      <td><code>SPB/2026/VIII/011</code></td>
+                      <td>Paracetamol 500 mg Tablet</td>
+                      <td><code>BCH-2026-14</code></td>
+                      <td class="num-col">+3.000</td>
+                      <td class="num-col">-</td>
+                      <td class="num-col"><strong>3.000</strong></td>
+                      <td>Penerimaan APBN Kemenkes</td>
+                    </tr>
+                    <tr>
+                      <td>2026-12-10</td>
+                      <td><span class="badge badge-plain">SBBK</span></td>
+                      <td><code>SBBK/2026/XII/023</code></td>
+                      <td>Paracetamol 500 mg Tablet</td>
+                      <td><code>BCH-2026-10</code></td>
+                      <td class="num-col">-</td>
+                      <td class="num-col">-2.000</td>
+                      <td class="num-col"><strong>5.000</strong></td>
+                      <td>Distribusi ke IFK Kota Manado</td>
+                    </tr>
+                    <tr>
+                      <td>2026-12-11</td>
+                      <td>
+                        <span class="badge badge-dashed">Adjustment</span>
+                      </td>
+                      <td><code>SO/2026/XII/002</code></td>
+                      <td>Paracetamol 500 mg Tablet</td>
+                      <td><code>BCH-2026-14</code></td>
+                      <td class="num-col">-</td>
+                      <td class="num-col">-500</td>
+                      <td class="num-col"><strong>2.500</strong></td>
+                      <td>Penyesuaian hasil stock opname</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
