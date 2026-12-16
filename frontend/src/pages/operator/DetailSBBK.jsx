@@ -13,6 +13,7 @@ export default function DetailSBBK() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [cetakLoading, setCetakLoading] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -117,9 +118,17 @@ export default function DetailSBBK() {
 
         <div className="sbbk-letterhead">
           <div className="sbbk-emblem" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
-            </svg>
+            {!logoError ? (
+              <img
+                src="/logo-sulut.png"
+                alt="Logo Provinsi Sulawesi Utara"
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+              </svg>
+            )}
           </div>
           <div className="sbbk-letterhead-text">
             <h4>Pemerintah Provinsi Sulawesi Utara</h4>
@@ -177,7 +186,7 @@ export default function DetailSBBK() {
                 <th style={{ width: 44 }}>No</th>
                 <th>Nama Obat</th>
                 <th>No. Batch</th>
-                <th>Tanggal Expiry</th>
+                <th>Tanggal Kedaluwarsa</th>
                 <th style={{ textAlign: "right" }}>Jumlah</th>
                 <th>Satuan</th>
                 <th style={{ textAlign: "right" }}>Estimasi Nilai</th>

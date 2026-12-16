@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 
 const Icons = {
@@ -133,7 +134,7 @@ const Icons = {
 
 const menuAdmin = [
   { to: "/admin/dashboard", label: "Beranda Sistem", icon: Icons.dashboard },
-  { section: "MONITORING" },
+  { section: "PEMANTAUAN" },
   {
     to: "/admin/monitoring-dashboard",
     label: "Beranda Pemantauan",
@@ -163,9 +164,13 @@ const menuAdmin = [
     label: "Konfigurasi Sistem",
     icon: Icons.settings,
   },
-  { to: "/admin/audit-trail", label: "Audit Trail", icon: Icons.shield },
-  { to: "/admin/backup", label: "Backup & Restore", icon: Icons.database },
-  { to: "/admin/riwayat-login", label: "Riwayat Login", icon: Icons.clock },
+  { to: "/admin/audit-trail", label: "Jejak Audit", icon: Icons.shield },
+  {
+    to: "/admin/backup",
+    label: "Cadangan & Pemulihan",
+    icon: Icons.database,
+  },
+  { to: "/admin/riwayat-login", label: "Riwayat Masuk", icon: Icons.clock },
   { section: "AKUN" },
   { to: "/admin/profile", label: "Profil Saya", icon: Icons.user },
 ];
@@ -222,6 +227,7 @@ const menuKabKota = [
 export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [logoError, setLogoError] = useState(false);
   const session = JSON.parse(localStorage.getItem("session") || "{}");
 
   const menu =
@@ -231,7 +237,6 @@ export default function Layout() {
         ? menuKabKota
         : menuAdmin;
 
-  // Cari label menu aktif untuk breadcrumb topbar
   const activeMenu = menu.find(
     (m) =>
       m.to &&
@@ -248,9 +253,17 @@ export default function Layout() {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
-            </svg>
+            {!logoError ? (
+              <img
+                src="/logo-sulut.png"
+                alt="Logo Provinsi Sulawesi Utara"
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z" />
+              </svg>
+            )}
           </div>
           <div className="brand-text">
             SIMOBA Farmasi

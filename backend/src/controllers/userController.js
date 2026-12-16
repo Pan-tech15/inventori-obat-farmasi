@@ -207,3 +207,76 @@ exports.toggleUserStatus = async (req, res) => {
       .json({ message: "Gagal mengubah status pengguna: " + error.message });
   }
 };
+exports.registerUser = async (req, res) => {
+  try {
+    const { username, password, role, kabKota } = req.body;
+
+    if (!username || !username.trim()) {
+      return res
+        .status(400)
+        .json({ message: "Nama pengguna wajib diisi." });
+    }
+
+    if (!password || password.trim().length < 6) {
+      return res
+        .status(400)
+        .json({ message: "Kata sandi wajib diisi minimal 6 karakter." });
+    }
+
+    const cleanUsername = username.trim().toLowerCase();
+    const existing = await User.findOne({ where: { username: cleanUsername } });
+    if (existing) {
+      return res.status(400).json({
+        message: `Nama pengguna "${cleanUsername}" sudah terdaftar. Gunakan nama pengguna lain.`,
+      });
+    }
+
+    // Batasi peran pendaftaran mandiri hanya untuk Operator atau Kab/Kota
+    const PUBLIC_ROLES = ["Operator", "Kab/Kota"];
+    if (!PUBLIC_ROLES.includes(role)) {
+      return res.status(400).json({
+        message: "Peran pengguna hanya boleh Operator atau Kabupaten/Kota.",
+      });
+    }
+
+    if (role === "Kab/Kota" && (!kabKota || !kabKota.trim())) {
+      return res.status(400).json({
+        message: "Instansi Kabupaten/Kota wajib dipilih untuk peran Kabupaten/Kota.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password.trim(), SALT_ROUNDS);
+    const defaultNama =
+      role === "Kab/Kota" ? kabKota.trim() : cleanUsername;
+
+    const user = await User.create({
+      nama: defaultNama,
+      username: cleanUsername,
+      email: null,
+      password: hashedPassword,
+      role,
+      status: "Nonaktif", // Menunggu aktivasi Admin di menu Manajemen Pengguna
+      kabKota: role === "Kab/Kota" ? kabKota.trim() : null,
+    });
+
+    await AuditTrail.create({
+      userId: null,
+      modul: "Autentikasi",
+      aksi: "DAFTAR",
+      entitas: `${user.username} (${user.role})`,
+      alasan: `Pendaftaran akun mandiri baru (menunggu aktivasi Admin)`,
+    });
+
+    const { password: _, ...safeUser } = user.toJSON();
+    res.status(201).json({
+      message:
+        "Pendaftaran akun berhasil. Menunggu aktivasi dari Administrator.",
+      data: safeUser,
+    });
+  } catch (error) {
+    console.error("[userController.registerUser] Error:", error);
+    res
+      .status(500)
+      .json({ message: "Gagal mendaftarkan akun: " + error.message });
+  }
+};

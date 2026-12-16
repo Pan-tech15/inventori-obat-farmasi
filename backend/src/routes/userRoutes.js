@@ -4,6 +4,9 @@ const userController = require("../controllers/userController");
 const auth = require("../middlewares/authMiddleware");
 const role = require("../middlewares/roleMiddleware");
 
+// Pendaftaran akun mandiri oleh calon pengguna (status awal: Nonaktif)
+router.post("/register", userController.registerUser);
+
 // Admin, Operator, dan Pimpinan dapat membaca daftar user (tanpa password) untuk statistik dashboard & monitoring
 router.get(
   "/",
